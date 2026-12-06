@@ -52,6 +52,103 @@
       grid-template-rows: repeat(3, minmax(0, 1fr));
       gap: 0.5rem;
     }
+
+    /* ===== 横画面（スマホなど高さが低い画面）：スクロールなしで盤面・手札・行動を同時に表示 ===== */
+    @media (orientation: landscape) and (max-height: 520px) {
+      body.in-battle { min-height: 0; height: 100vh; height: 100dvh; overflow: hidden; }
+      #screen-battle {
+        height: 100vh; height: 100dvh; min-height: 0 !important; padding: 4px !important;
+        display: flex; flex-direction: column; gap: 4px; overflow: hidden;
+      }
+      #screen-battle > * { margin-top: 0 !important; }
+      #battle-hud { padding: 3px 8px !important; border-radius: 8px !important; gap: 4px !important; flex-wrap: nowrap !important; }
+      #battle-hud > div:first-child { flex: 1 1 0; min-width: 0; flex-wrap: nowrap !important; gap: 6px !important; }
+      #battle-hud > div:first-child > div { min-width: 0; white-space: nowrap; overflow: hidden; }
+      #battle-hud #battle-top-controls, #battle-top-controls { flex-shrink: 0; }
+      #online-badge { max-width: 52vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 1; min-width: 0; }
+      body.online-battle #battle-phase-desc { display: none; }
+      #battle-hud button { padding-top: 2px !important; padding-bottom: 2px !important; }
+      #battle-phase-desc {
+        display: inline-block; max-width: 36vw; overflow: hidden; text-overflow: ellipsis;
+        white-space: nowrap; vertical-align: bottom; font-size: 11px !important; margin-left: 6px !important;
+      }
+      #battle-main-grid {
+        flex: 1 1 0; min-height: 0; display: grid !important;
+        grid-template-columns: minmax(0, 18%) minmax(0, 1fr) minmax(0, 18%) !important;
+        gap: 4px !important; align-items: stretch !important;
+      }
+      #battle-main-grid > * { grid-column: auto !important; min-height: 0; }
+
+      /* 左右の手札パネル */
+      #panel-p1, #panel-p2 { overflow-y: auto; padding: 4px !important; border-radius: 8px !important; }
+      #panel-p1 .panel-head > div:first-child > div:last-child,
+      #panel-p2 .panel-head > div:first-child > div:last-child { font-size: 12px !important; }
+      #panel-p1 > * + *, #panel-p2 > * + * { margin-top: 4px !important; }
+      .panel-head { flex-direction: column; align-items: stretch !important; gap: 4px; padding-bottom: 4px !important; }
+      .panel-head > div:first-child > div:last-child { max-width: 100% !important; }
+      .panel-stats { justify-content: space-between; gap: 3px !important; }
+      .panel-stats > div { flex: 1 1 0; padding: 2px 3px !important; text-align: center; }
+      .panel-stats > div > div:first-child { font-size: 9px !important; white-space: nowrap; }
+      #p1-turn-tag, #p2-turn-tag { display: none; }
+      #panel-p1 > .text-\[11px\], #panel-p2 > .text-\[11px\] { font-size: 10px !important; }
+      .panel-hand { max-height: none !important; overflow: visible !important; }
+      .panel-hand > .hand-row { padding: 2px 4px !important; gap: 4px !important; }
+      .hand-row .hand-sub { margin-top: 0 !important; gap: 4px !important; }
+      .hand-row .hand-sub span { font-size: 9px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+      .hand-row button { padding: 2px 6px !important; font-size: 10px !important; }
+
+      /* 中央：盤面（左）とコマンド（右） */
+      #battle-center {
+        display: grid !important; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr); gap: 4px !important;
+      }
+      #battle-center > * { margin-top: 0 !important; min-height: 0; }
+      #battle-center > .bt-board { grid-column: 1; grid-row: 1; padding: 4px !important; border-radius: 10px !important; }
+      #battle-center > #unit-command-panel { grid-column: 2; grid-row: 1 / span 2; overflow-y: auto; padding: 6px !important; min-height: 0 !important; }
+      #battle-center > .bt-log { grid-column: 1; grid-row: 2; display: flex; flex-direction: column; padding: 4px !important; overflow: hidden; }
+      .bt-log > div:first-child { margin-bottom: 2px !important; }
+      .bt-log #battle-log { flex: 1 1 0; height: auto !important; min-height: 0; }
+      .bt-labels { font-size: 9px !important; margin-bottom: 2px !important; padding: 0 !important; justify-content: center !important; }
+      .bt-labels > span:first-child, .bt-labels > span:last-child { display: none; }
+      .bt-labels > #preview-range-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+      #battle-grid { gap: 3px !important; max-width: calc((100vh - 96px) * 4 / 3); max-width: calc((100dvh - 96px) * 4 / 3); margin-left: auto; margin-right: auto; }
+      #targeting-banner { margin-top: 4px !important; padding: 4px 8px !important; }
+      #targeting-banner span { font-size: 11px !important; }
+      #targeting-banner button { white-space: nowrap; flex-shrink: 0; margin-left: 6px; }
+
+      /* 盤面のタイル */
+      .tile-cell { padding: 2px !important; border-radius: 6px !important; }
+      .tile-coordtxt, .tile-atkdef, .tile-icon { display: none; }
+      .tile-unit { padding: 2px !important; margin-top: 1px !important; border-radius: 5px !important; }
+      .tile-unit .tile-icon { font-size: 12px !important; }
+      .tile-unit .tile-name { font-size: 9px !important; }
+      .tile-unit .tile-hp { font-size: 9px !important; }
+      .tile-unit > div:nth-child(2) { margin-top: 1px !important; margin-bottom: 1px !important; }
+      .tile-badges { font-size: 8px !important; gap: 1px !important; }
+
+      /* コマンドパネル */
+      #unit-command-panel .cmd-head { flex-direction: column !important; align-items: stretch !important; gap: 3px !important; padding-bottom: 3px !important; }
+      #unit-command-panel .cmd-head .text-3xl { font-size: 18px !important; line-height: 1 !important; }
+      #unit-command-panel .cmd-head > div:first-child { gap: 6px !important; }
+      #unit-command-panel .cmd-head .flex-wrap { gap: 4px !important; }
+      #unit-command-panel .cmd-head .text-sm { font-size: 13px !important; }
+      #unit-command-panel #btn-unit-move { padding: 3px 8px !important; }
+      #unit-command-panel .cmd-passive { display: none; }
+      #unit-command-panel .cmd-skills { grid-template-columns: 1fr !important; gap: 4px !important; padding-top: 4px !important; }
+      #unit-command-panel .cmd-skills > button { padding: 4px 6px !important; }
+      #unit-command-panel .cmd-skills p { font-size: 10px !important; line-height: 1.25 !important; margin-top: 2px !important; }
+    }
+
+    /* さらに幅が狭い横画面（小型スマホ）：左右パネルを少し広げ、数値を小さくする */
+    @media (orientation: landscape) and (max-height: 520px) and (max-width: 720px) {
+      #battle-main-grid { grid-template-columns: minmax(0, 22%) minmax(0, 1fr) minmax(0, 22%) !important; }
+      .panel-stats { gap: 2px !important; }
+      .panel-stats > div { padding: 1px 2px !important; }
+      .panel-stats > div > div:last-child { font-size: 12px !important; }
+      .panel-stats > div > div:first-child { font-size: 8px !important; }
+      .panel-head > div:first-child > div:first-child { font-size: 10px !important; }
+      .hand-row .hand-sub span:last-child { display: none; }
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-amber-500/30 selection:text-amber-200">
@@ -246,7 +343,7 @@
   <!-- ==================== SCREEN 3: BATTLE ARENA ==================== -->
   <section id="screen-battle" class="hidden min-h-screen p-2 sm:p-4 max-w-[1440px] mx-auto space-y-3">
     <!-- Top HUD -->
-    <div class="bg-[#16141a] border border-amber-500/30 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+    <div id="battle-hud" class="bg-[#16141a] border border-amber-500/30 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
       <div class="flex flex-wrap items-center gap-3">
         <button type="button" id="btn-exit-battle" class="px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-xs font-bold text-stone-300 cursor-pointer">← 終了</button>
         <span id="online-badge" class="hidden px-2.5 py-0.5 rounded bg-sky-500/20 border border-sky-400/50 text-sky-200 text-xs font-bold"></span>
@@ -259,16 +356,16 @@
     </div>
 
     <!-- Main 3-Column Layout -->
-    <div class="grid grid-cols-1 xl:grid-cols-12 gap-3 items-start">
+    <div id="battle-main-grid" class="grid grid-cols-1 xl:grid-cols-12 gap-3 items-start">
 
       <!-- PLAYER 1 PANEL -->
       <div id="panel-p1" class="xl:col-span-3 bg-[#151822] border border-blue-500/30 rounded-xl p-3 space-y-3">
-        <div class="flex items-center justify-between border-b border-blue-900/50 pb-2">
+        <div class="panel-head flex items-center justify-between border-b border-blue-900/50 pb-2">
           <div>
             <div class="text-xs text-blue-400 font-bold">🔵 PLAYER 1 (左陣)</div>
             <div id="p1-deck-title" class="text-sm font-bold text-white truncate max-w-[140px]">Deck</div>
           </div>
-          <div class="flex gap-1.5 text-right">
+          <div class="panel-stats flex gap-1.5 text-right">
             <div class="bg-blue-950/80 border border-blue-500/40 rounded-lg px-2 py-1">
               <div class="text-[10px] text-blue-300">ENERGY</div>
               <div id="p1-cost" class="text-sm sm:text-base font-extrabold text-white">10</div>
@@ -287,13 +384,13 @@
           <span>盤面ユニット: <b id="p1-board-count" class="text-blue-300">0/3</b></span>
           <span id="p1-turn-tag" class="font-bold text-blue-300"></span>
         </div>
-        <div id="p1-hand-list" class="space-y-1.5 max-h-[58vh] overflow-y-auto pr-1"></div>
+        <div id="p1-hand-list" class="panel-hand space-y-1.5 max-h-[58vh] overflow-y-auto pr-1"></div>
       </div>
 
       <!-- CENTER 3x4 GRID & COMMAND PANEL -->
-      <div class="xl:col-span-6 space-y-3">
-        <div class="bg-[#131117] p-3 sm:p-4 rounded-2xl gold-border relative">
-          <div class="flex justify-between text-[11px] font-bold mb-2 px-1">
+      <div id="battle-center" class="xl:col-span-6 space-y-3">
+        <div class="bt-board bg-[#131117] p-3 sm:p-4 rounded-2xl gold-border relative">
+          <div class="bt-labels flex justify-between text-[11px] font-bold mb-2 px-1">
             <span class="text-blue-400">◀ PLAYER 1 陣地 (列 1-2)</span>
             <span id="preview-range-label" class="text-amber-300">3 × 4 TACTICAL FIELD</span>
             <span class="text-rose-400">PLAYER 2 陣地 (列 3-4) ▶</span>
@@ -313,7 +410,7 @@
         </div>
 
         <!-- Battle Log -->
-        <div class="bg-black/60 border border-stone-800 rounded-xl p-3">
+        <div class="bt-log bg-black/60 border border-stone-800 rounded-xl p-3">
           <div class="text-[11px] font-bold text-amber-400/80 mb-1.5 flex justify-between">
             <span>📜 バトルログ</span>
             <span class="text-stone-500">最新順</span>
@@ -324,12 +421,12 @@
 
       <!-- PLAYER 2 PANEL -->
       <div id="panel-p2" class="xl:col-span-3 bg-[#211519] border border-rose-500/30 rounded-xl p-3 space-y-3">
-        <div class="flex items-center justify-between border-b border-rose-900/50 pb-2">
+        <div class="panel-head flex items-center justify-between border-b border-rose-900/50 pb-2">
           <div>
             <div class="text-xs text-rose-400 font-bold">🔴 PLAYER 2 (右陣)</div>
             <div id="p2-deck-title" class="text-sm font-bold text-white truncate max-w-[140px]">Deck</div>
           </div>
-          <div class="flex gap-1.5 text-right">
+          <div class="panel-stats flex gap-1.5 text-right">
             <div class="bg-rose-950/80 border border-rose-500/40 rounded-lg px-2 py-1">
               <div class="text-[10px] text-rose-300">ENERGY</div>
               <div id="p2-cost" class="text-sm sm:text-base font-extrabold text-white">10</div>
@@ -348,7 +445,7 @@
           <span>盤面ユニット: <b id="p2-board-count" class="text-rose-300">0/3</b></span>
           <span id="p2-turn-tag" class="font-bold text-rose-300"></span>
         </div>
-        <div id="p2-hand-list" class="space-y-1.5 max-h-[58vh] overflow-y-auto pr-1"></div>
+        <div id="p2-hand-list" class="panel-hand space-y-1.5 max-h-[58vh] overflow-y-auto pr-1"></div>
       </div>
 
     </div>
@@ -762,6 +859,10 @@
       });
       const target = document.getElementById(`screen-${name}`);
       if (target) target.classList.remove('hidden');
+      if (document.body && document.body.classList) {
+        if (name === 'battle') document.body.classList.add('in-battle');
+        else document.body.classList.remove('in-battle');
+      }
       if (name === 'deck') {
         renderDeckBuilder();
       }
@@ -1729,6 +1830,12 @@
       renderBattle();
     }
 
+    // 移動コスト = 距離 − クイック + 鈍足（最低0）。間にいるキャラは跨いで移動できる（経路は考えない）
+    function getMoveCost(unit, r, c) {
+      const dist = Math.abs(r - unit.row) + Math.abs(c - unit.col);
+      return Math.max(0, dist - unit.quick + unit.slow);
+    }
+
     function startMoveTargeting(unitUid) {
       if (!isMyControl()) return;
       const unit = getUnitByUid(unitUid);
@@ -1749,16 +1856,13 @@
         for (let c = minCol; c <= maxCol; c++) {
           if (r === unit.row && c === unit.col) continue;
           if (getUnitAt(r, c)) continue;
-          const dist = Math.abs(r - unit.row) + Math.abs(c - unit.col);
-          const moveCost = Math.max(1, dist - unit.quick + unit.slow);
-          if (p.cost >= moveCost) {
-            validTiles.push({ r, c, moveCost });
-          }
+          // エネルギーが足りるかどうかは、ここでは判定しない（移動先を選んだときに判定する）
+          validTiles.push({ r, c, moveCost: getMoveCost(unit, r, c) });
         }
       }
 
       if (validTiles.length === 0) {
-        showToast('移動可能なマスがないか、エネルギーが足りません！', 'error');
+        showToast('移動できる空きマスがありません！', 'error');
         return;
       }
 
@@ -1766,7 +1870,7 @@
         mode: 'move',
         sourceUid: unitUid,
         validTiles,
-        label: `${CARDS[unit.cardId].name} の移動先を選択（移動後の行動も可能・クイックは減りません）`
+        label: `${CARDS[unit.cardId].name} の移動先を選択（移動後も行動できます）`
       };
       renderBattle();
     }
@@ -1774,8 +1878,7 @@
     function executeMove(unitUid, r, c) {
       const unit = getUnitByUid(unitUid);
       const p = G.players[G.activePlayer];
-      const dist = Math.abs(r - unit.row) + Math.abs(c - unit.col);
-      const moveCost = Math.max(1, dist - unit.quick + unit.slow);
+      const moveCost = getMoveCost(unit, r, c);
 
       p.cost -= moveCost;
       unit.row = r;
@@ -2277,9 +2380,8 @@
           const minCol = cmd.p === 1 ? 0 : 2;
           if (cmd.c < minCol || cmd.c > minCol + 1 || cmd.r < 0 || cmd.r > 2) return 'wrong_side';
           if (getUnitAt(cmd.r, cmd.c)) return 'tile_occupied';
-          const dist = Math.abs(cmd.r - unit.row) + Math.abs(cmd.c - unit.col);
-          if (dist === 0) return 'same_tile';
-          if (player.cost < Math.max(1, dist - unit.quick + unit.slow)) return 'no_energy';
+          if (cmd.r === unit.row && cmd.c === unit.col) return 'same_tile';
+          if (player.cost < getMoveCost(unit, cmd.r, cmd.c)) return 'no_energy';
           return null;
         }
         case 'action': {
@@ -2508,14 +2610,14 @@
           }
         }
 
-        row.className = `bg-black/40 border border-stone-800 rounded-lg p-2 flex items-center justify-between gap-2 ${dimClass}`;
+        row.className = `hand-row bg-black/40 border border-stone-800 rounded-lg p-2 flex items-center justify-between gap-2 ${dimClass}`;
         row.innerHTML = `
           <div class="min-w-0">
             <div class="text-xs font-bold text-white flex items-center gap-1 truncate">
               <span>${item.isLeader ? '👑' : ''}${card.icon}</span>
               <span class="truncate">${card.name}</span>
             </div>
-            <div class="flex items-center gap-1.5 mt-0.5">
+            <div class="hand-sub flex items-center gap-1.5 mt-0.5">
               <span class="text-[10px] text-amber-300 font-bold">Cost ${card.cost}</span>
               ${statusBadge}
             </div>
@@ -2571,7 +2673,7 @@
             highlight = 'cursor-pointer hover:border-stone-400';
           }
 
-          cell.className = `relative rounded-xl border p-1.5 sm:p-2 flex flex-col justify-between transition select-none ${baseBg} ${highlight}`;
+          cell.className = `tile-cell relative rounded-xl border p-1.5 sm:p-2 flex flex-col justify-between transition select-none ${baseBg} ${highlight}`;
           cell.onclick = () => onTileClick(r, c);
 
           const coordText = `(${r + 1},${c + 1})`;
@@ -2606,26 +2708,26 @@
               : '';
 
             unitHtml = `
-              <div class="rounded-lg border ${ownerRing} p-1.5 flex-1 flex flex-col justify-between mt-1">
+              <div class="tile-unit rounded-lg border ${ownerRing} p-1.5 flex-1 flex flex-col justify-between mt-1">
                 <div class="flex items-center justify-between gap-1">
                   <div class="flex items-center gap-1 min-w-0">
-                    <span class="text-base sm:text-xl leading-none">${card.icon}</span>
-                    <span class="text-[11px] sm:text-xs font-extrabold text-white truncate">${unit.isLeader ? '👑' : ''}${card.name}</span>
+                    <span class="tile-icon text-base sm:text-xl leading-none">${card.icon}</span>
+                    <span class="tile-name text-[11px] sm:text-xs font-extrabold text-white truncate">${unit.isLeader ? '👑' : ''}${card.name}</span>
                   </div>
                   ${readyDot}
                 </div>
 
                 <div class="space-y-0.5 my-1">
                   <div class="flex justify-between text-[10px] font-bold">
-                    <span class="text-emerald-300">HP ${unit.hp}/${unit.maxHp}</span>
-                    <span class="text-stone-300">攻${atk} 防${def}</span>
+                    <span class="tile-hp text-emerald-300">HP ${unit.hp}/${unit.maxHp}</span>
+                    <span class="tile-atkdef text-stone-300">攻${atk} 防${def}</span>
                   </div>
                   <div class="w-full h-1.5 bg-black/70 rounded-full overflow-hidden">
                     <div class="h-full bg-gradient-to-r from-emerald-500 to-lime-400 transition-all" style="width:${hpPct}%"></div>
                   </div>
                 </div>
 
-                <div class="flex flex-wrap gap-0.5 text-[9px] leading-tight">
+                <div class="tile-badges flex flex-wrap gap-0.5 text-[9px] leading-tight">
                   ${badges.join('')}
                 </div>
               </div>
@@ -2634,7 +2736,7 @@
 
           cell.innerHTML = `
             <div class="flex items-center justify-between text-[10px] text-stone-500 font-mono">
-              <span>${coordText}</span>
+              <span class="tile-coordtxt">${coordText}</span>
               <div class="flex items-center gap-1">${moveCostTag}${cloudBadge}</div>
             </div>
             ${unitHtml}
@@ -2662,6 +2764,12 @@
         if (G.targeting.mode === 'summon') {
           submitCommand({ t: 'summon', p: pl, uid: G.targeting.handUid, r, c });
         } else if (G.targeting.mode === 'move') {
+          const mover = getUnitByUid(G.targeting.sourceUid);
+          const needCost = mover ? getMoveCost(mover, r, c) : 0;
+          if (mover && G.players[pl].cost < needCost) {
+            showToast(`エネルギーが足りないため、そこへは移動できません（必要: ${needCost} / 現在: ${G.players[pl].cost}）`, 'error');
+            return;
+          }
           submitCommand({ t: 'move', p: pl, uid: G.targeting.sourceUid, r, c });
         } else if (G.targeting.mode === 'magic') {
           submitCommand({ t: 'magic', p: pl, uid: G.targeting.handUid, r, c });
@@ -2720,7 +2828,7 @@
       const skillCostBadge = card.skill.cost > 0 ? `<span>Energy ${skillCost}</span>` : '';
 
       panel.innerHTML = `
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-800 pb-2.5">
+        <div class="cmd-head flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-800 pb-2.5">
           <div class="flex items-center gap-2.5">
             <span class="text-3xl">${card.icon}</span>
             <div>
@@ -2732,7 +2840,7 @@
               </div>
               <div class="text-xs text-stone-300 mt-0.5">
                 HP: <b class="text-emerald-400">${unit.hp}/${unit.maxHp}</b> | 攻撃力: <b class="text-rose-400">${atk}</b> | 防御力: <b class="text-sky-400">${def}</b>
-                <span class="text-stone-400 ml-2">[${card.passiveName}: ${card.passiveDesc}]</span>
+                <span class="cmd-passive text-stone-400 ml-2">[${card.passiveName}: ${card.passiveDesc}]</span>
               </div>
             </div>
           </div>
@@ -2744,7 +2852,7 @@
           ` : ''}
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2.5">
+        <div class="cmd-skills grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2.5">
           <!-- Skill 1 / Basic Attack -->
           <button
             type="button"
@@ -3105,9 +3213,14 @@
   function updateBadge() {
     const b = document.getElementById('online-badge');
     if (!b) return;
-    if (!S || !S.started) { b.classList.add('hidden'); return; }
+    if (!S || !S.started) {
+      b.classList.add('hidden');
+      if (document.body && document.body.classList) document.body.classList.remove('online-battle');
+      return;
+    }
     b.classList.remove('hidden');
-    b.textContent = `🌐 あなた: PLAYER ${S.seat} ・ 相手: ${S.oppOnline === false ? '切断中' : '接続中'}`;
+    if (document.body && document.body.classList) document.body.classList.add('online-battle');
+    b.textContent = `🌐 あなた: PLAYER ${S.seat} ・ 相手: ${S.oppOnline === false ? '切断中' : '接続中'} ・ 🔑 合言葉: ${S.code}`;
   }
 
   function reportError(e) {
