@@ -329,7 +329,7 @@
       <div class="lg:col-span-7 bg-[#16141a] p-4 rounded-xl gold-border space-y-3">
         <div class="flex items-center justify-between border-b border-stone-800 pb-2">
           <div class="flex gap-2">
-            <button type="button" id="tab-chars" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-stone-950 cursor-pointer">キャラクター (11)</button>
+            <button type="button" id="tab-chars" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-stone-950 cursor-pointer">キャラクター (12)</button>
             <button type="button" id="tab-magics" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-stone-800 text-stone-300 hover:bg-stone-700 cursor-pointer">魔法カード (9)</button>
           </div>
           <span id="builder-active-slot-hint" class="text-xs text-amber-300 font-semibold">選択中: 👑 リーダー枠</span>
@@ -471,7 +471,7 @@
     // 1. MASTER CARD DATABASE (11 CHARACTERS & 9 MAGIC CARDS)
     // =========================================================================
     const CARDS = {
-      // --- CHARACTERS (11) ---
+      // --- CHARACTERS (12) ---
       shark: {
         id: 'shark', type: 'char', name: 'Shark', icon: '🦈', cost: 7, hp: 30, atk: 6, def: 1,
         passiveName: '鮫肌',
@@ -737,6 +737,29 @@
           name: 'アルカナ・バースト', starCost: 2,
           allEnemies: true,
           desc: '★2: 【全体攻撃】敵陣地6マスすべてを強制選択し、敵全体に攻撃力+3ダメージを与える。'
+        }
+      },
+
+      slime: {
+        id: 'slime', type: 'char', name: 'スライム', icon: '🟢', cost: 6, hp: 10, atk: 4, def: 5,
+        passiveName: '自己再生',
+        passiveDesc: '自分のターン開始時、HPが1回復する（最大HPまで）。',
+        basicAtk: {
+          name: '体当たり', cost: 0,
+          relCoords: [{ dc: 1, dr: 0, kind: 'enemy' }],
+          desc: '前方1マスの敵に攻撃力ダメージ。'
+        },
+        skill: {
+          name: 'ねばねば拘束', cost: 3,
+          allEnemies: true,
+          desc: 'エネルギー3: 【全体】敵陣地6マスすべてを強制選択し、敵全体に束縛1（クイックの逆：相手の次のターン中、移動コスト+1）を付与。'
+        },
+        ult: {
+          name: '粘液の奔流', starCost: 3,
+          relCoords: [
+            { dc: 1, dr: 0, kind: 'enemy' }, { dc: 2, dr: 0, kind: 'enemy' }, { dc: 3, dr: 0, kind: 'enemy' }
+          ],
+          desc: '★3: 前方の一直線上（盤面の端まで）の敵全員に攻撃力+10の大ダメージを与え、束縛5を付与。'
         }
       },
 
@@ -1566,6 +1589,7 @@
         hasAttackedThisTurn: false,
         quick: 0,
         slow: 0,
+        bind: 0,
         bleed: 0,
         permBleed: false,
         burn: 0,
@@ -1638,6 +1662,12 @@
           }
         }
 
+        // スライムの【自己再生】：自分のターン開始時にHP+1（最大HPまで）
+        if (u.cardId === 'slime' && u.hp > 0 && u.hp < u.maxHp) {
+          u.hp = Math.min(u.maxHp, u.hp + 1);
+          addLog(`🟢 スライムの【自己再生】でHPが1回復！(HP ${u.hp}/${u.maxHp})`);
+        }
+
         if (u.permBleed) {
           u.bleed += 1;
           addLog(`🩸 永久出血により ${CARDS[u.cardId].name} に出血1が付与された！`);
@@ -1664,6 +1694,7 @@
         if (u.bleed > 0) u.bleed = 0;
         if (u.slow > 0) u.slow = Math.max(0, u.slow - 1);
         u.quick = 0;
+        u.bind = 0;
         u.samehadaActive = false;
       });
 
@@ -1833,7 +1864,7 @@
     // 移動コスト = 距離 − クイック + 鈍足（最低0）。間にいるキャラは跨いで移動できる（経路は考えない）
     function getMoveCost(unit, r, c) {
       const dist = Math.abs(r - unit.row) + Math.abs(c - unit.col);
-      return Math.max(0, dist - unit.quick + unit.slow);
+      return Math.max(0, dist - unit.quick + unit.slow + (unit.bind || 0));
     }
 
     function startMoveTargeting(unitUid) {
@@ -2172,6 +2203,30 @@
                 if (e.hp > 0) {
                   e.permBleed = true;
                   addLog(`🩸 ${CARDS[e.cardId].name} に永久出血を付与！`);
+                }
+              }
+            });
+          }
+          break;
+
+        case 'slime':
+          if (actionKey === 'basicAtk') {
+            enemiesInRange.forEach(e => {
+              if (e.hp > 0) dealDamage(unit, e, atk);
+            });
+          } else if (actionKey === 'skill') {
+            addLog(`🟢 スライムの【ねばねば拘束】！敵全体 ${enemiesInRange.length}体に束縛1を付与！（相手の次のターン中、移動コスト+1）`);
+            enemiesInRange.forEach(e => {
+              if (e.hp > 0) e.bind += 1;
+            });
+          } else if (actionKey === 'ult') {
+            addLog(`🟢 スライムの必殺技【粘液の奔流】！一直線上 ${enemiesInRange.length}体にヒット！`);
+            enemiesInRange.forEach(e => {
+              if (e.hp > 0) {
+                dealDamage(unit, e, atk + 10);
+                if (e.hp > 0) {
+                  e.bind += 5;
+                  addLog(`⛓️ ${CARDS[e.cardId].name} に束縛5を付与！`);
                 }
               }
             });
@@ -2697,6 +2752,7 @@
             if (unit.tookDamagePendingSamehada && !unit.samehadaActive) badges.push(`<span class="px-1 rounded bg-cyan-900/50 text-cyan-300">🦈次T鮫肌</span>`);
             if (unit.quick > 0) badges.push(`<span class="px-1 rounded bg-emerald-500/30 text-emerald-200">⚡速${unit.quick}</span>`);
             if (unit.slow > 0) badges.push(`<span class="px-1 rounded bg-purple-500/30 text-purple-200">🕸️鈍${unit.slow}</span>`);
+            if (unit.bind > 0) badges.push(`<span class="px-1 rounded bg-fuchsia-500/30 text-fuchsia-200">⛓️縛${unit.bind}</span>`);
             if (unit.bleed > 0) badges.push(`<span class="px-1 rounded bg-red-500/40 text-red-200">🩸出${unit.bleed}</span>`);
             if (unit.permBleed) badges.push(`<span class="px-1 rounded bg-rose-700/60 text-rose-100">🩸永</span>`);
             if (unit.burn > 0) badges.push(`<span class="px-1 rounded bg-orange-500/40 text-orange-200">🔥火${unit.burn}</span>`);
@@ -2848,7 +2904,7 @@
 
           ${isMine ? `
             <button type="button" id="btn-unit-move" ${!canMove ? 'disabled' : ''} class="px-3.5 py-2 rounded-lg text-xs font-bold transition shrink-0 ${canMove ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow cursor-pointer' : 'bg-stone-800 text-stone-500 cursor-not-allowed'}">
-              👣 移動 (距離-速+鈍)
+              👣 移動 (距離-速+鈍+縛)
             </button>
           ` : ''}
         </div>
@@ -3136,7 +3192,7 @@
     appId: "1:917792998454:web:d1a93a25dcf63d04224497"
   };
 
-  const ONLINE_VERSION = 'g2';                     // ルール・カードを変えたら上げる（古い画面との混在を防ぐ）
+  const ONLINE_VERSION = 'g3';                     // ルール・カードを変えたら上げる（古い画面との混在を防ぐ）
   const ROOM_TTL_MS = 6 * 60 * 60 * 1000;          // 部屋の有効期間
   const SESSION_KEY = 'grimoire_online_session_v1';
   const CLIENT_KEY = 'grimoire_client_id_v1';
