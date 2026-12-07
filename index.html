@@ -473,18 +473,18 @@
     const CARDS = {
       // --- CHARACTERS (11) ---
       shark: {
-        id: 'shark', type: 'char', name: 'Shark', icon: '🦈', cost: 5, hp: 30, atk: 6, def: 1,
+        id: 'shark', type: 'char', name: 'Shark', icon: '🦈', cost: 7, hp: 30, atk: 6, def: 1,
         passiveName: '鮫肌',
         passiveDesc: 'Shark自身がダメージを受けた「次の自分のターン」に限り、移動を除いた消費エネルギーが2減少する（最低0）。',
         basicAtk: {
           name: '噛みつき', cost: 0,
           relCoords: [{ dc: 1, dr: 0, kind: 'enemy' }],
-          desc: '前方1マス (dc:+1, dr:0) の敵に攻撃力ダメージ。'
+          desc: '前方1マスの敵に攻撃力ダメージ。'
         },
         skill: {
           name: '噛み砕き', cost: 4,
-          relCoords: [{ dc: 1, dr: 0, kind: 'enemy' }],
-          desc: 'エネルギー4: 前方1マス (dc:+1, dr:0) に攻撃力+4ダメージを与え、出血2を付与。'
+          allEnemies: true,
+          desc: 'エネルギー4: 【全体攻撃】敵陣地6マスすべてを強制選択し、敵全体に攻撃力+4ダメージを与え、出血2を付与。'
         },
         ult: {
           name: 'タイダルクラッシュ', starCost: 2,
@@ -493,7 +493,7 @@
             { dc: 1, dr: 0, kind: 'enemy' },  { dc: 2, dr: 0, kind: 'enemy' },
             { dc: 1, dr: 1, kind: 'enemy' },  { dc: 2, dr: 1, kind: 'enemy' }
           ],
-          desc: '★2: 相対座標 (dc:+1..+2, dr:-1..+1) の範囲内の敵全員に攻撃力ダメージを与える。'
+          desc: '★2: 前方2×3マスの範囲内の敵全員に攻撃力ダメージを与える。'
         }
       },
       cat: {
@@ -507,12 +507,12 @@
             { dc: 1, dr: 0, kind: 'enemy' },
             { dc: 1, dr: 1, kind: 'enemy' }
           ],
-          desc: '相対座標 (dc:+1, dr:-1..+1) の横3マスを薙ぎ払い、範囲内の敵全員に攻撃力ダメージ（盤面外ははみ出し）。'
+          desc: '前方の横3マスを薙ぎ払い、範囲内の敵全員に攻撃力ダメージ（盤面外ははみ出し）。'
         },
         skill: {
           name: '俊敏な引っかき', cost: 2,
           relCoords: [{ dc: 1, dr: 0, kind: 'enemy' }],
-          desc: 'エネルギー2: 前方1マス (dc:+1, dr:0) に攻撃力+1ダメージを与え、出血1を付与。'
+          desc: 'エネルギー2: 前方1マスに攻撃力+1ダメージを与え、出血1を付与。'
         },
         ult: {
           name: '大旋風', starCost: 2,
@@ -521,7 +521,7 @@
             { dc: 1, dr: 0, kind: 'enemy' },  { dc: 2, dr: 0, kind: 'enemy' },
             { dc: 1, dr: 1, kind: 'enemy' },  { dc: 2, dr: 1, kind: 'enemy' }
           ],
-          desc: '★2: 前方2×3マス (dc:+1..+2, dr:-1..+1) を薙ぎ払い、範囲内の敵全員に攻撃力ダメージ（盤面外ははみ出し）。'
+          desc: '★2: 前方2×3マスを薙ぎ払い、範囲内の敵全員に攻撃力ダメージ（盤面外ははみ出し）。'
         }
       },
       giga: {
@@ -531,7 +531,7 @@
         basicAtk: {
           name: '聖光打', cost: 0,
           relCoords: [{ dc: 1, dr: 0, kind: 'enemy' }],
-          desc: '前方1マス (dc:+1, dr:0) に攻撃力ダメージを与える。'
+          desc: '前方1マスに攻撃力ダメージを与える。'
         },
         skill: {
           name: '癒やしの光', cost: 2,
@@ -552,7 +552,7 @@
         basicAtk: {
           name: '剛斬り', cost: 0,
           relCoords: [{ dc: 1, dr: 0, kind: 'enemy' }],
-          desc: '前方1マス (dc:+1, dr:0) の敵に攻撃力ダメージ。'
+          desc: '前方1マスの敵に攻撃力ダメージ。'
         },
         skill: {
           name: '縦断斬り', cost: 3,
@@ -560,7 +560,7 @@
             { dc: 2, dr: 0, kind: 'enemy' },
             { dc: 2, dr: 1, kind: 'enemy' }
           ],
-          desc: 'エネルギー3: 相対座標 (dc:+2, dr:0..+1) の縦2マスを斬り裂き、奥の敵にも攻撃力ダメージを与える。'
+          desc: 'エネルギー3: 2マス前方の縦2マスを斬り裂き、奥の敵にも攻撃力ダメージを与える。'
         },
         ult: {
           name: 'ブラッドフレンジー', starCost: 2,
@@ -569,7 +569,7 @@
             { dc: 1, dr: 0, kind: 'enemy' },  { dc: 2, dr: 0, kind: 'enemy' },
             { dc: 1, dr: 1, kind: 'enemy' },  { dc: 2, dr: 1, kind: 'enemy' }
           ],
-          desc: '★2: 相対座標 (dc:+1..+2, dr:-1..+1) の敵全員に攻撃力+4ダメージを与える。'
+          desc: '★2: 前方2×3マスの敵全員に攻撃力+4ダメージを与える。'
         }
       },
       bomber: {
@@ -579,7 +579,7 @@
         basicAtk: {
           name: '小爆弾', cost: 0,
           relCoords: [{ dc: 1, dr: 0, kind: 'enemy' }],
-          desc: '前方1マス (dc:+1, dr:0) の敵に攻撃力ダメージ。'
+          desc: '前方1マスの敵に攻撃力ダメージ。'
         },
         skill: {
           name: 'スパークボム', cost: 2,
@@ -587,7 +587,7 @@
             { dc: 1, dr: 0, kind: 'enemy' },
             { dc: 2, dr: 0, kind: 'enemy' }
           ],
-          desc: 'エネルギー2: 相対座標 (dc:+1..+2, dr:0) の敵に攻撃力ダメージを与え、火傷2を付与。'
+          desc: 'エネルギー2: 前方直線2マスの敵に攻撃力ダメージを与え、火傷2を付与。'
         },
         ult: {
           name: '大爆発', starCost: 2,
@@ -602,7 +602,7 @@
         basicAtk: {
           name: 'ハサミ突き', cost: 0,
           relCoords: [{ dc: 1, dr: 0, kind: 'enemy' }],
-          desc: '前方1マス (dc:+1, dr:0) の敵に攻撃力ダメージ。'
+          desc: '前方1マスの敵に攻撃力ダメージ。'
         },
         skill: {
           name: 'バブルガード', cost: 2,
@@ -618,7 +618,7 @@
             { dc: 3, dr: -1, kind: 'enemy' },
             { dc: 3, dr: 1, kind: 'enemy' }
           ],
-          desc: '★2: ×を描く5マス (1,-1),(1,1),(2,0),(3,-1),(3,1) の敵全員に攻撃力ダメージ（盤面外ははみ出し）。'
+          desc: '★2: ×を描く5マスの敵全員に攻撃力ダメージ（盤面外ははみ出し）。'
         }
       },
       reaper: {
@@ -628,7 +628,7 @@
         basicAtk: {
           name: '大鎌薙ぎ', cost: 0,
           relCoords: [{ dc: 1, dr: 0, kind: 'enemy' }],
-          desc: '前方1マス (dc:+1, dr:0) の敵に攻撃力ダメージ。'
+          desc: '前方1マスの敵に攻撃力ダメージ。'
         },
         skill: {
           name: 'ソウルハーベスト', cost: 3,
@@ -636,7 +636,7 @@
             { dc: 1, dr: 0, kind: 'enemy' },
             { dc: 2, dr: 0, kind: 'enemy' }
           ],
-          desc: 'エネルギー3: 相対座標 (dc:+1..+2, dr:0) の敵に攻撃力ダメージを与え、出血2を付与。'
+          desc: 'エネルギー3: 前方直線2マスの敵に攻撃力ダメージを与え、出血2を付与。'
         },
         ult: {
           name: 'デスセンテンス', starCost: 3,
@@ -651,7 +651,7 @@
         basicAtk: {
           name: '剣撃', cost: 0,
           relCoords: [{ dc: 1, dr: 0, kind: 'enemy' }],
-          desc: '前方1マス (dc:+1, dr:0) の敵に攻撃力ダメージ。'
+          desc: '前方1マスの敵に攻撃力ダメージ。'
         },
         skill: {
           name: '鼓舞の号令', cost: 2,
@@ -666,7 +666,7 @@
             { dc: 1, dr: -1, kind: 'enemy' },
             { dc: 1, dr: 1, kind: 'enemy' }
           ],
-          desc: '★2: 前方T字4マス (1,0),(2,0),(1,-1),(1,1) の敵全員に攻撃力+2ダメージ。'
+          desc: '★2: 前方T字4マスの敵全員に攻撃力+2ダメージ。'
         }
       },
       mage: {
@@ -676,7 +676,7 @@
         basicAtk: {
           name: 'マジックボルト', cost: 0,
           relCoords: [{ dc: 2, dr: 0, kind: 'enemy' }],
-          desc: '2マス前方 (dc:+2, dr:0) の敵に攻撃力ダメージ。'
+          desc: '2マス前方の敵に攻撃力ダメージ。'
         },
         skill: {
           name: 'フレイムピラー', cost: 3,
@@ -685,7 +685,7 @@
             { dc: 2, dr: 0, kind: 'enemy' },
             { dc: 2, dr: 1, kind: 'enemy' }
           ],
-          desc: 'エネルギー3: 2マス前方の縦1列 (dc:+2, dr:-1..+1) の敵全員に攻撃力ダメージ＋火傷1付与。'
+          desc: 'エネルギー3: 2マス前方の縦1列の敵全員に攻撃力ダメージ＋火傷1付与。'
         },
         ult: {
           name: 'メテオストライク', starCost: 3,
@@ -700,7 +700,7 @@
         basicAtk: {
           name: '短剣突き', cost: 0,
           relCoords: [{ dc: 1, dr: 0, kind: 'enemy' }],
-          desc: '前方1マス (dc:+1, dr:0) の敵に攻撃力ダメージ。'
+          desc: '前方1マスの敵に攻撃力ダメージ。'
         },
         skill: {
           name: '影縫い', cost: 2,
@@ -708,7 +708,7 @@
             { dc: 1, dr: 0, kind: 'enemy' },
             { dc: 2, dr: 0, kind: 'enemy' }
           ],
-          desc: 'エネルギー2: 前方直線2マス (dc:+1..+2, dr:0) の敵に攻撃力ダメージ＋出血2＆鈍足1を付与。'
+          desc: 'エネルギー2: 前方直線2マスの敵に攻撃力ダメージ＋出血2＆鈍足1を付与。'
         },
         ult: {
           name: 'ファントムアサルト', starCost: 2,
@@ -716,7 +716,7 @@
             { dc: 2, dr: 0, kind: 'enemy' },
             { dc: 3, dr: 0, kind: 'enemy' }
           ],
-          desc: '★2: 奥の2マス (dc:+2..+3, dr:0) の敵に攻撃力+3ダメージ＋永久出血を付与。'
+          desc: '★2: 奥の2マスの敵に攻撃力+3ダメージ＋永久出血を付与。'
         }
       },
       alchemist: {
@@ -726,7 +726,7 @@
         basicAtk: {
           name: 'エーテル弾', cost: 0,
           relCoords: [{ dc: 1, dr: 0, kind: 'enemy' }],
-          desc: '前方1マス (dc:+1, dr:0) の敵に攻撃力ダメージを与える。'
+          desc: '前方1マスの敵に攻撃力ダメージを与える。'
         },
         skill: {
           name: '魔力錬成', cost: 3,
@@ -1951,6 +1951,7 @@
               if (e.hp > 0) dealDamage(unit, e, atk);
             });
           } else if (actionKey === 'skill') {
+            addLog(`🦈 Sharkの【噛み砕き】！敵全体 ${enemiesInRange.length}体にヒット！`);
             enemiesInRange.forEach(e => {
               if (e.hp > 0) {
                 dealDamage(unit, e, atk + 4);
@@ -2016,7 +2017,7 @@
               if (e.hp > 0) dealDamage(unit, e, atk);
             });
           } else if (actionKey === 'skill') {
-            addLog(`🪓 バーサーカーの【縦断斬り】(dc:+2, dr:0..+1)！縦2マス（${enemiesInRange.length}体）にヒット！`);
+            addLog(`🪓 バーサーカーの【縦断斬り】！縦2マス（${enemiesInRange.length}体）にヒット！`);
             enemiesInRange.forEach(e => {
               if (e.hp > 0) dealDamage(unit, e, atk);
             });
@@ -3135,7 +3136,7 @@
     appId: "1:917792998454:web:d1a93a25dcf63d04224497"
   };
 
-  const ONLINE_VERSION = 'g1';                     // ルール・カードを変えたら上げる（古い画面との混在を防ぐ）
+  const ONLINE_VERSION = 'g2';                     // ルール・カードを変えたら上げる（古い画面との混在を防ぐ）
   const ROOM_TTL_MS = 6 * 60 * 60 * 1000;          // 部屋の有効期間
   const SESSION_KEY = 'grimoire_online_session_v1';
   const CLIENT_KEY = 'grimoire_client_id_v1';
