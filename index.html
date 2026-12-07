@@ -124,7 +124,12 @@
       .tile-unit .tile-name { font-size: 9px !important; }
       .tile-unit .tile-hp { font-size: 9px !important; }
       .tile-unit > div:nth-child(2) { margin-top: 1px !important; margin-bottom: 1px !important; }
-      .tile-badges { font-size: 8px !important; gap: 1px !important; }
+      .tile-badges { font-size: 7px !important; gap: 1px !important; line-height: 1.05 !important; }
+      .tile-badges > span { padding-left: 2px !important; padding-right: 2px !important; white-space: nowrap; }
+      .tile-unit { overflow: hidden; }
+      .tile-unit .tile-hpbar { height: 3px !important; }
+      .tile-unit > div:first-child { line-height: 1.05 !important; }
+      .tile-unit .tile-hp { line-height: 1.05 !important; }
 
       /* コマンドパネル */
       #unit-command-panel .cmd-head { flex-direction: column !important; align-items: stretch !important; gap: 3px !important; padding-bottom: 3px !important; }
@@ -329,7 +334,7 @@
       <div class="lg:col-span-7 bg-[#16141a] p-4 rounded-xl gold-border space-y-3">
         <div class="flex items-center justify-between border-b border-stone-800 pb-2">
           <div class="flex gap-2">
-            <button type="button" id="tab-chars" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-stone-950 cursor-pointer">キャラクター (12)</button>
+            <button type="button" id="tab-chars" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-stone-950 cursor-pointer">キャラクター (13)</button>
             <button type="button" id="tab-magics" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-stone-800 text-stone-300 hover:bg-stone-700 cursor-pointer">魔法カード (9)</button>
           </div>
           <span id="builder-active-slot-hint" class="text-xs text-amber-300 font-semibold">選択中: 👑 リーダー枠</span>
@@ -471,7 +476,7 @@
     // 1. MASTER CARD DATABASE (11 CHARACTERS & 9 MAGIC CARDS)
     // =========================================================================
     const CARDS = {
-      // --- CHARACTERS (12) ---
+      // --- CHARACTERS (13) ---
       shark: {
         id: 'shark', type: 'char', name: 'Shark', icon: '🦈', cost: 7, hp: 30, atk: 6, def: 1,
         passiveName: '鮫肌',
@@ -511,8 +516,8 @@
         },
         skill: {
           name: '俊敏な引っかき', cost: 2,
-          relCoords: [{ dc: 1, dr: 0, kind: 'enemy' }],
-          desc: 'エネルギー2: 前方1マスに攻撃力+1ダメージを与え、出血1を付与。'
+          relCoords: [{ dc: 1, dr: 0, kind: 'enemy' }, { dc: 2, dr: 0, kind: 'enemy' }],
+          desc: 'エネルギー2: 前方直線2マスの敵に攻撃力+1ダメージを与え、出血1を付与。'
         },
         ult: {
           name: '大旋風', starCost: 2,
@@ -521,11 +526,11 @@
             { dc: 1, dr: 0, kind: 'enemy' },  { dc: 2, dr: 0, kind: 'enemy' },
             { dc: 1, dr: 1, kind: 'enemy' },  { dc: 2, dr: 1, kind: 'enemy' }
           ],
-          desc: '★2: 前方2×3マスを薙ぎ払い、範囲内の敵全員に攻撃力ダメージ（盤面外ははみ出し）。'
+          desc: '★2: 前方2×3マスを薙ぎ払い、範囲内の敵全員に攻撃力ダメージを2回与える（盤面外ははみ出し）。'
         }
       },
       giga: {
-        id: 'giga', type: 'char', name: 'Giga', icon: '✨', cost: 5, hp: 28, atk: 4, def: 2,
+        id: 'giga', type: 'char', name: 'Giga', icon: '✨', cost: 5, hp: 20, atk: 4, def: 2,
         passiveName: '慈愛の波動',
         passiveDesc: '攻撃力＝回復力として扱われる。回復は防御力を差し引かず全量回復する。',
         basicAtk: {
@@ -555,12 +560,13 @@
           desc: '前方1マスの敵に攻撃力ダメージ。'
         },
         skill: {
-          name: '縦断斬り', cost: 3,
+          name: '貫通斬り', cost: 2,
           relCoords: [
+            { dc: 1, dr: 0, kind: 'enemy' },
             { dc: 2, dr: 0, kind: 'enemy' },
-            { dc: 2, dr: 1, kind: 'enemy' }
+            { dc: 3, dr: 0, kind: 'enemy' }
           ],
-          desc: 'エネルギー3: 2マス前方の縦2マスを斬り裂き、奥の敵にも攻撃力ダメージを与える。'
+          desc: 'エネルギー2: 前方直線3マスの敵全員に攻撃力ダメージを与える。'
         },
         ult: {
           name: 'ブラッドフレンジー', starCost: 2,
@@ -597,8 +603,8 @@
       },
       crab: {
         id: 'crab', type: 'char', name: 'Crab', icon: '🦀', cost: 4, hp: 26, atk: 4, def: 2,
-        passiveName: '硬い甲羅',
-        passiveDesc: '高い防御力で前線を支え、バブルガードとX字範囲必殺技を操る重装戦士。',
+        passiveName: '甲羅砕き',
+        passiveDesc: '攻撃を当てた敵の防御力を、そのターンの間1下げる（1体につき最大2まで）。',
         basicAtk: {
           name: 'ハサミ突き', cost: 0,
           relCoords: [{ dc: 1, dr: 0, kind: 'enemy' }],
@@ -708,7 +714,7 @@
             { dc: 1, dr: 0, kind: 'enemy' },
             { dc: 2, dr: 0, kind: 'enemy' }
           ],
-          desc: 'エネルギー2: 前方直線2マスの敵に攻撃力ダメージ＋出血2＆鈍足1を付与。'
+          desc: 'エネルギー2: 前方直線2マスの敵に攻撃力ダメージ＋出血2＆束縛1を付与。'
         },
         ult: {
           name: 'ファントムアサルト', starCost: 2,
@@ -750,9 +756,9 @@
           desc: '前方1マスの敵に攻撃力ダメージ。'
         },
         skill: {
-          name: 'ねばねば拘束', cost: 3,
+          name: 'ねばねば拘束', cost: 1,
           allEnemies: true,
-          desc: 'エネルギー3: 【全体】敵陣地6マスすべてを強制選択し、敵全体に束縛1（クイックの逆：相手の次のターン中、移動コスト+1）を付与。'
+          desc: 'エネルギー1: 【全体】敵陣地6マスすべてを強制選択し、敵全体に束縛1（クイックの逆：移動コスト+1、持ち主のターン終了ごとに1ずつ減る）を付与。'
         },
         ult: {
           name: '粘液の奔流', starCost: 3,
@@ -760,6 +766,27 @@
             { dc: 1, dr: 0, kind: 'enemy' }, { dc: 2, dr: 0, kind: 'enemy' }, { dc: 3, dr: 0, kind: 'enemy' }
           ],
           desc: '★3: 前方の一直線上（盤面の端まで）の敵全員に攻撃力+10の大ダメージを与え、束縛5を付与。'
+        }
+      },
+
+      treasurehunter: {
+        id: 'treasurehunter', type: 'char', name: 'トレジャーハンター', icon: '🗝️', cost: 4, hp: 15, atk: 4, def: 1,
+        passiveName: '',
+        passiveDesc: '',
+        basicAtk: {
+          name: '宝探しの一撃', cost: 0,
+          relCoords: [{ dc: 1, dr: 0, kind: 'enemy' }],
+          desc: '前方1マスの敵に攻撃力ダメージ。敵に当てるとエネルギーが1回復する。'
+        },
+        skill: {
+          name: 'ダガーの一閃', cost: 2,
+          relCoords: [{ dc: 1, dr: 0, kind: 'enemy' }],
+          desc: 'エネルギー2: 前方1マスの敵に攻撃力+2ダメージ。'
+        },
+        ult: {
+          name: '神秘の宝石箱', starCost: 3,
+          allAllies: true,
+          desc: '★3: 自分を含む盤面の味方全員に【財宝】を配る。財宝を持つ味方が存在する間、自分のターン開始時にエネルギーが1ずつ増える（財宝は重複しない）。'
         }
       },
 
@@ -774,7 +801,7 @@
       },
       spider: {
         id: 'spider', type: 'magic', name: '蜘蛛の糸', icon: '🕸️', cost: 2, targetType: 'anyEnemy',
-        desc: 'エネルギー2: 敵1体に鈍足2（移動コスト+2）を付与する。クイックと鈍足は移動コストを足し引きする。'
+        desc: 'エネルギー2: 敵1体に束縛2（移動コスト+2、持ち主のターン終了ごとに1ずつ減る）を付与する。クイックと束縛は移動コストを足し引きする。'
       },
       demonblood: {
         id: 'demonblood', type: 'magic', name: '鬼の血', icon: '🧪', cost: 2, targetType: 'anyAlly',
@@ -1026,7 +1053,7 @@
                 <span>防 <b class="text-sky-400">${card.def}</b></span>
               </div>
               <div class="text-[11px] text-stone-400 mt-2 space-y-1">
-                <p><span class="text-amber-300 font-bold">[${card.passiveName}]</span> ${card.passiveDesc}</p>
+                ${card.passiveName ? `<p><span class="text-amber-300 font-bold">[${card.passiveName}]</span> ${card.passiveDesc}</p>` : ''}
                 <p><span class="text-emerald-300 font-bold">[技1]</span> ${card.basicAtk.desc}</p>
                 <p><span class="text-indigo-300 font-bold">[技2]</span> ${card.skill.desc}</p>
                 <p><span class="text-rose-300 font-bold">[必殺]</span> ${card.ult.desc}</p>
@@ -1088,7 +1115,7 @@
       if (card.type === 'char') {
         box.innerHTML = `
           <div class="font-bold text-amber-300 text-sm">${card.icon} ${card.name} (コスト ${card.cost} / HP ${card.hp} / 攻 ${card.atk} / 防 ${card.def})</div>
-          <p class="text-stone-300"><b>固有スキル【${card.passiveName}】:</b> ${card.passiveDesc}</p>
+          ${card.passiveName ? `<p class="text-stone-300"><b>固有スキル【${card.passiveName}】:</b> ${card.passiveDesc}</p>` : ''}
           <p class="text-emerald-300"><b>技1【${card.basicAtk.name}】:</b> ${card.basicAtk.desc}</p>
           <p class="text-indigo-300"><b>技2【${card.skill.name}】:</b> ${card.skill.desc}</p>
           <p class="text-rose-300"><b>必殺技【${card.ult.name}】:</b> ${card.ult.desc}</p>
@@ -1355,7 +1382,7 @@
     }
 
     function getEffectiveDef(unit) {
-      return Math.max(0, unit.baseDef + unit.tempDefBonus);
+      return Math.max(0, unit.baseDef + unit.tempDefBonus - (unit.defDown || 0));
     }
 
     function getNonMoveCost(unit, baseCost) {
@@ -1388,7 +1415,7 @@
         return tiles;
       }
 
-      if (actionObj.targetMode === 'singleAlly') {
+      if (actionObj.targetMode === 'singleAlly' || actionObj.allAllies) {
         G.units.filter(u => u.owner === unit.owner).forEach(ally => {
           tiles.push({ r: ally.row, c: ally.col, kind: 'ally' });
         });
@@ -1430,6 +1457,8 @@
       let hitSummary = '';
       if (actionObj.targetMode === 'singleAlly') {
         hitSummary = `味方選択可 (${allyHits}体)`;
+      } else if (actionObj.allAllies) {
+        hitSummary = `自分を含む味方全員 ${allyHits}体に付与`;
       } else if (actionObj.allEnemies && actionObj.alsoAlliesVisual) {
         hitSummary = `敵陣6マス強制選択（敵${enemyHits}体 / 味方${allyHits}体回復）`;
       } else if (actionObj.allEnemies) {
@@ -1586,10 +1615,11 @@
         permAtkBonus: 0,
         tempAtkBonus: 0,
         tempDefBonus: 0,
+        defDown: 0,
         hasAttackedThisTurn: false,
         quick: 0,
-        slow: 0,
         bind: 0,
+        treasure: false,
         bleed: 0,
         permBleed: false,
         burn: 0,
@@ -1614,7 +1644,8 @@
 
       const baseGain = isVeryFirstTurn ? 0 : 1;
       const alchemistCount = G.units.filter(u => u.owner === playerNum && u.cardId === 'alchemist' && u.hp > 0).length;
-      const totalGain = baseGain + alchemistCount;
+      const treasureCount = G.units.filter(u => u.owner === playerNum && u.treasure && u.hp > 0).length;
+      const totalGain = baseGain + alchemistCount + treasureCount;
       p.cost += totalGain;
 
       // 星(★)：3ターン経過後（4ターン目以降）、自分のターン開始時に毎回+1
@@ -1623,6 +1654,9 @@
       const nextStarIn = Math.max(0, 4 - G.turnNumber);
       if (alchemistCount > 0) {
         addLog(`⚗️ アルケミストの【魔力炉】効果によりターン開始時エネルギー追加+${alchemistCount}！`);
+      }
+      if (treasureCount > 0) {
+        addLog(`💎 【財宝】の効果によりターン開始時エネルギー追加+${treasureCount}！`);
       }
       addLog(`━━━ TURN ${G.turnNumber} : PLAYER ${playerNum} のターン (Energy:${p.cost} [+${totalGain}] / 星:★${p.stars}${starGain > 0 ? ' [+1]' : ''} / 行動回数:3${nextStarIn > 0 ? ` / ★獲得開始まで${nextStarIn}T` : ''}) ━━━`);
 
@@ -1689,12 +1723,14 @@
       G.armedAction = null;
       G.hoveredRangeTiles = [];
 
+      // 防御ダウン（Crabの甲羅砕き）はそのターン限り：両陣営の全ユニットから解除
+      G.units.forEach(u => { u.defDown = 0; });
+
       // End-of-turn status cleanup for active player's units
       G.units.filter(u => u.owner === G.activePlayer).forEach(u => {
         if (u.bleed > 0) u.bleed = 0;
-        if (u.slow > 0) u.slow = Math.max(0, u.slow - 1);
+        if (u.bind > 0) u.bind = Math.max(0, u.bind - 1);   // 束縛：持ち主のターン終了ごとに1ずつ減る
         u.quick = 0;
-        u.bind = 0;
         u.samehadaActive = false;
       });
 
@@ -1743,6 +1779,12 @@
       addLog(`💥 ${CARDS[defender.cardId].name} に ${finalDmg} ダメージ！(残HP: ${Math.max(0, defender.hp)})`);
 
       if (attacker && attacker.hp > 0 && isDirectAttack) {
+        // Crabの【甲羅砕き】：当てた敵の防御力をそのターン中1下げる（最大2）
+        if (attacker.cardId === 'crab' && defender.hp > 0 && attacker.owner !== defender.owner
+            && (defender.defDown || 0) < 2 && getEffectiveDef(defender) > 0) {
+          defender.defDown = (defender.defDown || 0) + 1;
+          addLog(`🦀 【甲羅砕き】${CARDS[defender.cardId].name} の防御力がこのターンの間 -1！(現在防御力:${getEffectiveDef(defender)})`);
+        }
         if (attacker.burnOnHit > 0 && defender.hp > 0) {
           defender.burn += attacker.burnOnHit;
           addLog(`🗡️ 炎の剣効果で ${CARDS[defender.cardId].name} に火傷+${attacker.burnOnHit} (計${defender.burn})！`);
@@ -1861,10 +1903,10 @@
       renderBattle();
     }
 
-    // 移動コスト = 距離 − クイック + 鈍足（最低0）。間にいるキャラは跨いで移動できる（経路は考えない）
+    // 移動コスト = 距離 − クイック + 束縛（最低0）。間にいるキャラは跨いで移動できる（経路は考えない）
     function getMoveCost(unit, r, c) {
       const dist = Math.abs(r - unit.row) + Math.abs(c - unit.col);
-      return Math.max(0, dist - unit.quick + unit.slow + (unit.bind || 0));
+      return Math.max(0, dist - unit.quick + unit.bind);
     }
 
     function startMoveTargeting(unitUid) {
@@ -2017,10 +2059,13 @@
               }
             });
           } else if (actionKey === 'ult') {
-            addLog(`🐈‍⬛ 猫の必殺技【大旋風】(2×3領域)！範囲内 ${enemiesInRange.length}体にヒット！`);
-            enemiesInRange.forEach(e => {
-              if (e.hp > 0) dealDamage(unit, e, atk);
-            });
+            addLog(`🐈‍⬛ 猫の必殺技【大旋風】(2×3領域)！範囲内 ${enemiesInRange.length}体に2回攻撃！`);
+            for (let hitNo = 1; hitNo <= 2; hitNo++) {
+              addLog(`🌀 ${hitNo}回目の旋風！`);
+              enemiesInRange.forEach(e => {
+                if (e.hp > 0) dealDamage(unit, e, atk);
+              });
+            }
           }
           break;
 
@@ -2048,7 +2093,7 @@
               if (e.hp > 0) dealDamage(unit, e, atk);
             });
           } else if (actionKey === 'skill') {
-            addLog(`🪓 バーサーカーの【縦断斬り】！縦2マス（${enemiesInRange.length}体）にヒット！`);
+            addLog(`🪓 バーサーカーの【貫通斬り】！前方3マス（${enemiesInRange.length}体）にヒット！`);
             enemiesInRange.forEach(e => {
               if (e.hp > 0) dealDamage(unit, e, atk);
             });
@@ -2190,8 +2235,8 @@
                 dealDamage(unit, e, atk);
                 if (e.hp > 0) {
                   e.bleed += 2;
-                  e.slow += 1;
-                  addLog(`🩸🕸️ ${CARDS[e.cardId].name} に出血2＆鈍足1を付与！`);
+                  e.bind += 1;
+                  addLog(`🩸🕸️ ${CARDS[e.cardId].name} に出血2＆束縛1を付与！`);
                 }
               }
             });
@@ -2215,7 +2260,7 @@
               if (e.hp > 0) dealDamage(unit, e, atk);
             });
           } else if (actionKey === 'skill') {
-            addLog(`🟢 スライムの【ねばねば拘束】！敵全体 ${enemiesInRange.length}体に束縛1を付与！（相手の次のターン中、移動コスト+1）`);
+            addLog(`🟢 スライムの【ねばねば拘束】！敵全体 ${enemiesInRange.length}体に束縛1を付与！`);
             enemiesInRange.forEach(e => {
               if (e.hp > 0) e.bind += 1;
             });
@@ -2230,6 +2275,29 @@
                 }
               }
             });
+          }
+          break;
+
+        case 'treasurehunter':
+          if (actionKey === 'basicAtk') {
+            const hits = enemiesInRange.filter(e => e.hp > 0);
+            hits.forEach(e => dealDamage(unit, e, atk));
+            if (hits.length > 0 && G.phase !== 'GAME_OVER') {
+              p.cost += 1;
+              addLog(`💎 命中！トレジャーハンターのエネルギーが1回復！(現在エネルギー:${p.cost})`);
+            }
+          } else if (actionKey === 'skill') {
+            enemiesInRange.forEach(e => {
+              if (e.hp > 0) dealDamage(unit, e, atk + 2);
+            });
+          } else if (actionKey === 'ult') {
+            const allies = G.units.filter(u => u.owner === unit.owner && u.hp > 0);
+            let newlyGiven = 0;
+            allies.forEach(a => {
+              if (!a.treasure) { a.treasure = true; newlyGiven++; }
+            });
+            addLog(`💎 トレジャーハンターの必殺技【神秘の宝石箱】！味方${allies.length}体に【財宝】を配った（新たに${newlyGiven}体 / 重複は無効）`);
+            addLog(`💎 財宝を持つ味方が存在する間、自分のターン開始時にエネルギーが1ずつ増える！`);
           }
           break;
 
@@ -2327,8 +2395,8 @@
           addLog(`🍃 このターン中、味方全体にクイック1を付与！(移動しても減りません)`);
           break;
         case 'spider':
-          targetUnit.slow += 2;
-          addLog(`🕸️ ${CARDS[targetUnit.cardId].name} に鈍足2を付与！`);
+          targetUnit.bind += 2;
+          addLog(`⛓️ ${CARDS[targetUnit.cardId].name} に束縛2を付与！`);
           break;
         case 'demonblood':
           targetUnit.killAtkCap += 1;
@@ -2751,8 +2819,9 @@
             if (unit.samehadaActive) badges.push(`<span class="px-1 rounded bg-cyan-500/30 text-cyan-200">🦈鮫肌-2</span>`);
             if (unit.tookDamagePendingSamehada && !unit.samehadaActive) badges.push(`<span class="px-1 rounded bg-cyan-900/50 text-cyan-300">🦈次T鮫肌</span>`);
             if (unit.quick > 0) badges.push(`<span class="px-1 rounded bg-emerald-500/30 text-emerald-200">⚡速${unit.quick}</span>`);
-            if (unit.slow > 0) badges.push(`<span class="px-1 rounded bg-purple-500/30 text-purple-200">🕸️鈍${unit.slow}</span>`);
-            if (unit.bind > 0) badges.push(`<span class="px-1 rounded bg-fuchsia-500/30 text-fuchsia-200">⛓️縛${unit.bind}</span>`);
+            if (unit.defDown > 0) badges.push(`<span class="px-1 rounded bg-orange-500/30 text-orange-200">🔻防-${unit.defDown}</span>`);
+            if (unit.treasure) badges.push(`<span class="px-1 rounded bg-yellow-400/30 text-yellow-100">💎財宝</span>`);
+            if (unit.bind > 0) badges.push(`<span class="px-1 rounded bg-fuchsia-500/30 text-fuchsia-200">⛓️束縛${unit.bind}</span>`);
             if (unit.bleed > 0) badges.push(`<span class="px-1 rounded bg-red-500/40 text-red-200">🩸出${unit.bleed}</span>`);
             if (unit.permBleed) badges.push(`<span class="px-1 rounded bg-rose-700/60 text-rose-100">🩸永</span>`);
             if (unit.burn > 0) badges.push(`<span class="px-1 rounded bg-orange-500/40 text-orange-200">🔥火${unit.burn}</span>`);
@@ -2779,7 +2848,7 @@
                     <span class="tile-hp text-emerald-300">HP ${unit.hp}/${unit.maxHp}</span>
                     <span class="tile-atkdef text-stone-300">攻${atk} 防${def}</span>
                   </div>
-                  <div class="w-full h-1.5 bg-black/70 rounded-full overflow-hidden">
+                  <div class="tile-hpbar w-full h-1.5 bg-black/70 rounded-full overflow-hidden">
                     <div class="h-full bg-gradient-to-r from-emerald-500 to-lime-400 transition-all" style="width:${hpPct}%"></div>
                   </div>
                 </div>
@@ -2897,14 +2966,14 @@
               </div>
               <div class="text-xs text-stone-300 mt-0.5">
                 HP: <b class="text-emerald-400">${unit.hp}/${unit.maxHp}</b> | 攻撃力: <b class="text-rose-400">${atk}</b> | 防御力: <b class="text-sky-400">${def}</b>
-                <span class="cmd-passive text-stone-400 ml-2">[${card.passiveName}: ${card.passiveDesc}]</span>
+                ${card.passiveName ? `<span class="cmd-passive text-stone-400 ml-2">[${card.passiveName}: ${card.passiveDesc}]</span>` : ''}
               </div>
             </div>
           </div>
 
           ${isMine ? `
             <button type="button" id="btn-unit-move" ${!canMove ? 'disabled' : ''} class="px-3.5 py-2 rounded-lg text-xs font-bold transition shrink-0 ${canMove ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow cursor-pointer' : 'bg-stone-800 text-stone-500 cursor-not-allowed'}">
-              👣 移動 (距離-速+鈍+縛)
+              👣 移動 (距離-速+束縛)
             </button>
           ` : ''}
         </div>
@@ -3192,7 +3261,7 @@
     appId: "1:917792998454:web:d1a93a25dcf63d04224497"
   };
 
-  const ONLINE_VERSION = 'g3';                     // ルール・カードを変えたら上げる（古い画面との混在を防ぐ）
+  const ONLINE_VERSION = 'g5';                     // ルール・カードを変えたら上げる（古い画面との混在を防ぐ）
   const ROOM_TTL_MS = 6 * 60 * 60 * 1000;          // 部屋の有効期間
   const SESSION_KEY = 'grimoire_online_session_v1';
   const CLIENT_KEY = 'grimoire_client_id_v1';
