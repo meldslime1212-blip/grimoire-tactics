@@ -144,6 +144,27 @@
       #unit-command-panel .cmd-skills p { font-size: 10px !important; line-height: 1.25 !important; margin-top: 2px !important; }
     }
 
+    /* 横画面：オンライン画面を2列にして、スクロールなしで状況表示と「やめる」ボタンを見せる */
+    @media (orientation: landscape) and (max-height: 520px) {
+      #modal-online > div {
+        max-width: 780px !important; padding: 10px 14px !important; display: grid !important;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 16px; row-gap: 6px; align-content: start;
+      }
+      #modal-online > div > * { margin-top: 0 !important; }
+      #modal-online .ol-head { grid-column: 1 / -1; padding-bottom: 4px !important; }
+      #modal-online .ol-head h2 { font-size: 16px !important; }
+      #modal-online .ol-deck { grid-column: 1; grid-row: 2; }
+      #modal-online .ol-random { grid-column: 1; grid-row: 3; }
+      #modal-online .ol-status { grid-column: 1; grid-row: 4; min-height: 0 !important; padding: 6px 8px !important; }
+      #modal-online .ol-or { display: none; }
+      #modal-online .ol-code { grid-column: 2; grid-row: 2 / span 2; }
+      #modal-online .ol-actions { grid-column: 2; grid-row: 4; align-self: end; }
+      #modal-online .ol-help { display: none; }
+      #modal-online #online-deck-preview { display: none; }
+      #modal-online .ol-deck, #modal-online .ol-random, #modal-online .ol-code { gap: 4px; }
+      #modal-online button { padding-top: 8px !important; padding-bottom: 8px !important; }
+    }
+
     /* さらに幅が狭い横画面（小型スマホ）：左右パネルを少し広げ、数値を小さくする */
     @media (orientation: landscape) and (max-height: 520px) and (max-width: 720px) {
       #battle-main-grid { grid-template-columns: minmax(0, 22%) minmax(0, 1fr) minmax(0, 22%) !important; }
@@ -199,7 +220,7 @@
             <span>オンライン対戦</span>
             <span class="text-sky-300 group-hover:translate-x-1 transition-transform">🌐</span>
           </div>
-          <p class="text-xs text-sky-200/70 mt-2">合言葉を決めて友達と対戦（それぞれのスマホ・PCから参加できます）</p>
+          <p class="text-xs text-sky-200/70 mt-2">ランダムマッチ／合言葉マッチで対戦（それぞれのスマホ・PCから参加できます）</p>
         </button>
 
         <button type="button" id="btn-online-resume" class="hidden sm:col-span-2 rounded-xl bg-emerald-950/60 hover:bg-emerald-900/60 p-3 text-center border border-emerald-500/40 text-emerald-200 text-sm font-bold transition cursor-pointer">
@@ -249,31 +270,41 @@
   <!-- ==================== ONLINE LOBBY MODAL ==================== -->
   <div id="modal-online" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
     <div class="bg-[#18161d] border border-sky-500/40 rounded-2xl max-w-lg w-full p-5 sm:p-6 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-stone-800 pb-3">
-        <h2 class="text-xl font-bold text-sky-300">🌐 オンライン対戦（合言葉マッチ）</h2>
+      <div class="ol-head flex items-center justify-between border-b border-stone-800 pb-3">
+        <h2 class="text-xl font-bold text-sky-300">🌐 オンライン対戦</h2>
         <button type="button" id="btn-online-close" class="text-stone-400 hover:text-white text-xl px-2 cursor-pointer">✕</button>
       </div>
 
-      <div class="space-y-2">
+      <div class="ol-deck space-y-2">
         <label class="block text-sm font-bold text-amber-300">① 使うデッキ</label>
         <select id="online-deck-select" class="w-full bg-stone-900 border border-stone-700 rounded-lg p-2.5 text-sm text-white focus:border-sky-400 outline-none"></select>
         <div id="online-deck-preview" class="text-xs text-stone-400 pt-1"></div>
       </div>
 
-      <div class="space-y-2">
-        <label class="block text-sm font-bold text-amber-300">② 合言葉（友達と同じ言葉を入力）</label>
+      <div class="ol-random space-y-2">
+        <label class="block text-sm font-bold text-amber-300">② ランダムマッチ（知らない相手とも対戦）</label>
+        <button type="button" id="btn-online-random" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white font-bold text-sm shadow-lg transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">🎲 ランダムで対戦相手を探す</button>
+        <p class="ol-help text-[11px] text-stone-500">同じタイミングで探している人とマッチします。誰もいないときは、相手が来るまで待機します。</p>
+      </div>
+
+      <div class="ol-or flex items-center gap-2 text-[11px] text-stone-500">
+        <div class="flex-1 border-t border-stone-800"></div><span>または</span><div class="flex-1 border-t border-stone-800"></div>
+      </div>
+
+      <div class="ol-code space-y-2">
+        <label class="block text-sm font-bold text-amber-300">③ 合言葉マッチ（友達と同じ言葉を入力）</label>
         <div class="flex gap-2">
           <input id="online-code-input" type="text" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="4文字以上（例: kabuto42）" class="flex-1 min-w-0 bg-stone-900 border border-stone-700 rounded-lg p-2.5 text-sm text-white focus:border-sky-400 outline-none" />
           <button type="button" id="btn-online-gen" class="shrink-0 px-3 rounded-lg bg-stone-800 hover:bg-stone-700 text-xs font-bold text-stone-200 cursor-pointer">🎲 自動生成</button>
         </div>
-        <p class="text-[11px] text-stone-500">先に入った人が待機し、同じ合言葉で2人目が入ると対戦が始まります。短い合言葉だと知らない人と重なることがあるので、推測されにくい言葉にしてください。</p>
+        <p class="ol-help text-[11px] text-stone-500">先に入った人が待機し、同じ合言葉で2人目が入ると対戦が始まります。短い合言葉だと知らない人と重なることがあるので、推測されにくい言葉にしてください。</p>
       </div>
 
-      <div id="online-status" class="text-xs sm:text-sm rounded-lg border border-stone-800 bg-black/30 text-stone-300 p-3 min-h-[3rem]">合言葉を入力して「入室」を押してください。</div>
+      <div id="online-status" class="ol-status text-xs sm:text-sm rounded-lg border border-stone-800 bg-black/30 text-stone-300 p-3 min-h-[3rem]">合言葉を入力して「入室」を押してください。</div>
 
-      <div class="flex gap-3 pt-1">
+      <div class="ol-actions flex gap-3 pt-1">
         <button type="button" id="btn-online-cancel" class="flex-1 py-3 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 font-bold text-sm transition cursor-pointer">閉じる</button>
-        <button type="button" id="btn-online-join" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-700 hover:from-sky-500 hover:to-indigo-600 text-white font-bold text-sm shadow-lg transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">入室する</button>
+        <button type="button" id="btn-online-join" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-700 hover:from-sky-500 hover:to-indigo-600 text-white font-bold text-sm shadow-lg transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">合言葉で入室</button>
       </div>
     </div>
   </div>
@@ -797,7 +828,7 @@
       },
       kamikaze: {
         id: 'kamikaze', type: 'magic', name: '神風', icon: '🍃', cost: 2, targetType: 'none',
-        desc: 'エネルギー2: このターン中、味方全体にクイック1を付与する（移動してもクイックは減らず、ターン終了時に消滅）。'
+        desc: 'エネルギー2: このターン中、味方全体にクイック2を付与する（移動してもクイックは減らず、ターン終了時に消滅）。'
       },
       spider: {
         id: 'spider', type: 'magic', name: '蜘蛛の糸', icon: '🕸️', cost: 2, targetType: 'anyEnemy',
@@ -821,7 +852,7 @@
       },
       finalbattle: {
         id: 'finalbattle', type: 'magic', name: '最終決戦', icon: '🔥', cost: 7, targetType: 'anyAlly',
-        desc: 'エネルギー7: 味方1体の攻撃力を永続+1。その味方以外の味方キャラが盤面に存在しない場合、追加で攻撃力永続+2＆防御力永続+2！'
+        desc: 'エネルギー7: 味方1体の攻撃力を永続+1。その味方以外の味方キャラが盤面に存在しない場合、追加で攻撃力永続+2＆防御力永続+1！'
       },
       flamesword: {
         id: 'flamesword', type: 'magic', name: '炎の剣', icon: '🗡️', cost: 7, targetType: 'anyAlly',
@@ -2390,9 +2421,9 @@
           break;
         case 'kamikaze':
           G.units.filter(u => u.owner === G.activePlayer).forEach(u => {
-            u.quick += 1;
+            u.quick += 2;
           });
-          addLog(`🍃 このターン中、味方全体にクイック1を付与！(移動しても減りません)`);
+          addLog(`🍃 このターン中、味方全体にクイック2を付与！(移動しても減りません)`);
           break;
         case 'spider':
           targetUnit.bind += 2;
@@ -2418,8 +2449,8 @@
           const myUnits = G.units.filter(u => u.owner === G.activePlayer);
           if (myUnits.length === 1) {
             targetUnit.permAtkBonus += 3;
-            targetUnit.baseDef += 2;
-            addLog(`🔥 孤軍奮闘の【最終決戦】！${CARDS[targetUnit.cardId].name} の攻撃力永続+3・防御力永続+2！`);
+            targetUnit.baseDef += 1;
+            addLog(`🔥 孤軍奮闘の【最終決戦】！${CARDS[targetUnit.cardId].name} の攻撃力永続+3・防御力永続+1！`);
           } else {
             targetUnit.permAtkBonus += 1;
             addLog(`🔥 【最終決戦】${CARDS[targetUnit.cardId].name} の攻撃力永続+1！`);
@@ -3060,7 +3091,7 @@
       const el = document.getElementById('online-status');
       if (!el) return;
       el.textContent = msg;
-      el.className = 'text-xs sm:text-sm rounded-lg border p-3 min-h-[3rem] whitespace-pre-line ' + (
+      el.className = 'ol-status text-xs sm:text-sm rounded-lg border p-3 min-h-[3rem] whitespace-pre-line ' + (
         kind === 'error' ? 'border-red-500/50 bg-red-950/40 text-red-200'
         : kind === 'ok' ? 'border-emerald-500/40 bg-emerald-950/30 text-emerald-200'
         : 'border-stone-800 bg-black/30 text-stone-300');
@@ -3069,8 +3100,10 @@
     function setOnlineBusy(busy) {
       const join = document.getElementById('btn-online-join');
       if (join) join.disabled = !!busy;
+      const rnd = document.getElementById('btn-online-random');
+      if (rnd) rnd.disabled = !!busy;
       const cancel = document.getElementById('btn-online-cancel');
-      if (cancel) cancel.textContent = busy ? '待機をやめる' : '閉じる';
+      if (cancel) cancel.textContent = busy ? '探索・待機をやめる' : '閉じる';
     }
 
     function updateOnlineDeckPreview() {
@@ -3100,7 +3133,7 @@
         sel.onchange = updateOnlineDeckPreview;
         updateOnlineDeckPreview();
       }
-      const active = !!(window.Online && window.Online.isActive());
+      const active = !!(window.Online && (window.Online.isActive() || window.Online.isSearching()));
       setOnlineBusy(active);
       if (!active) setOnlineStatus('合言葉を入力して「入室」を押してください。');
       const modal = document.getElementById('modal-online');
@@ -3124,6 +3157,7 @@
         full: 'その合言葉の部屋はすでに2人そろっています。別の合言葉にしてください。',
         version: 'ゲームのバージョンが違う部屋です。両方のスマホでページを再読み込みして、最新版にしてください。',
         stale: '前回の対戦は終了しているか、期限が切れています。',
+        match_failed: '対戦相手との接続に失敗しました。もう一度お試しください。',
         no_session: '復帰できる対戦がありません。'
       };
       if (map[code]) return map[code];
@@ -3155,8 +3189,30 @@
       }
     }
 
+    async function onlineRandomClicked() {
+      if (!window.Online || !window.Online.ready) {
+        setOnlineStatus(onlineErrorMessage({ code: 'no_firebase' }), 'error');
+        return;
+      }
+      const sel = document.getElementById('online-deck-select');
+      const deck = sel ? savedDecks.find(d => d.id === sel.value) : null;
+      setOnlineBusy(true);
+      setOnlineStatus('🎲 対戦相手を探しています…');
+      try {
+        const r = await window.Online.findRandom(deck);
+        if (r.role === 'host') {
+          setOnlineStatus('🎲 対戦相手を探しています…\n画面を開いたままお待ちください。', 'ok');
+        }
+      } catch (e) {
+        if (e && e.code === 'cancelled') return;
+        console.error(e);
+        setOnlineStatus(onlineErrorMessage(e), 'error');
+        setOnlineBusy(false);
+      }
+    }
+
     async function onlineCancelClicked() {
-      if (window.Online && window.Online.isActive()) {
+      if (window.Online && (window.Online.isActive() || window.Online.isSearching())) {
         await window.Online.cancelWaiting();
         setOnlineBusy(false);
         setOnlineStatus('待機をやめました。');
@@ -3220,6 +3276,7 @@
       bindClick('btn-online-close', onlineCancelClicked);
       bindClick('btn-online-cancel', onlineCancelClicked);
       bindClick('btn-online-join', onlineJoinClicked);
+      bindClick('btn-online-random', onlineRandomClicked);
       bindClick('btn-online-resume', onlineResumeClicked);
       bindClick('btn-online-gen', () => {
         const input = document.getElementById('online-code-input');
@@ -3261,10 +3318,32 @@
     appId: "1:917792998454:web:d1a93a25dcf63d04224497"
   };
 
-  const ONLINE_VERSION = 'g5';                     // ルール・カードを変えたら上げる（古い画面との混在を防ぐ）
+  const ONLINE_VERSION = 'g6';                     // ルール・カードを変えたら上げる（古い画面との混在を防ぐ）
   const ROOM_TTL_MS = 6 * 60 * 60 * 1000;          // 部屋の有効期間
   const SESSION_KEY = 'grimoire_online_session_v1';
   const CLIENT_KEY = 'grimoire_client_id_v1';
+
+  // ランダムマッチの設定（秒数はテストでも変更できるようまとめている）
+  const MATCH_CFG = {
+    heartbeatMs: 15000,          // 待機中の「生きている」合図の間隔
+    staleMs: 40000,              // この時間更新がない待機枠は、離脱したものとして無視する
+    guestStartTimeoutMs: 20000,  // 相手が見つかっても、対戦が始まらなければ探し直す時間
+    maxAttempts: 3               // 探し直しの最大回数
+  };
+  let timeOffset = 0;            // サーバー時刻との差（端末の時計のずれ対策）
+  let offsetReady = false;       // 差を受け取り済みか
+  const serverNow = () => Date.now() + timeOffset;
+  // 差を受け取るまで待つ（最大 ms。受け取れなければ 0 のまま進む）
+  function waitOffset(ms) {
+    return new Promise((resolve) => {
+      const t0 = Date.now();
+      const tick = () => {
+        if (offsetReady || Date.now() - t0 >= ms) return resolve();
+        setTimeout(tick, 20);
+      };
+      tick();
+    });
+  }
 
   class OnlineError extends Error {
     constructor(code, message) { super(message || code); this.code = code; }
@@ -3273,6 +3352,7 @@
   let db = null;
   try {
     db = getDatabase(initializeApp(firebaseConfig));
+    onValue(ref(db, '.info/serverTimeOffset'), (snap) => { timeOffset = Number(snap.val()) || 0; offsetReady = true; });
   } catch (e) {
     console.error('Firebase init failed', e);
   }
@@ -3315,10 +3395,10 @@
 
   function newState(code, key, gen, seat) {
     return { code, key, gen, seat, unsubs: [], nextIndex: 0, buffer: {}, queue: [], pumping: false,
-             started: false, finished: false, waiters: [], oppOnline: undefined };
+             started: false, finished: false, waiters: [], oppOnline: undefined, random: false, onStart: [] };
   }
   function saveSession() {
-    try { localStorage.setItem(SESSION_KEY, JSON.stringify({ code: S.code, key: S.key, gen: S.gen, seat: S.seat, t: Date.now() })); } catch (e) {}
+    try { localStorage.setItem(SESSION_KEY, JSON.stringify({ code: S.code, key: S.key, gen: S.gen, seat: S.seat, rnd: !!S.random, t: Date.now() })); } catch (e) {}
   }
   function loadSession() {
     try {
@@ -3346,7 +3426,7 @@
     }
     b.classList.remove('hidden');
     if (document.body && document.body.classList) document.body.classList.add('online-battle');
-    b.textContent = `🌐 あなた: PLAYER ${S.seat} ・ 相手: ${S.oppOnline === false ? '切断中' : '接続中'} ・ 🔑 合言葉: ${S.code}`;
+    b.textContent = `🌐 あなた: PLAYER ${S.seat} ・ 相手: ${S.oppOnline === false ? '切断中' : '接続中'} ・ 🔑 ${S.random ? '部屋ID' : '合言葉'}: ${S.code}`;
   }
 
   function reportError(e) {
@@ -3357,7 +3437,7 @@
   }
 
   // ---------- 入室 ----------
-  async function joinRoom(rawCode, deck) {
+  async function joinRoom(rawCode, deck, opts) {
     if (!db) throw new OnlineError('no_firebase');
     if (S) leave({ keepSession: true });
     const code = normalizeCode(rawCode);
@@ -3386,6 +3466,7 @@
     }
     const room = res.snapshot.val();
     S = newState(code, key, room.gen, outcome.seat);
+    S.random = !!(opts && opts.random);
     saveSession();
     attachWatchers();
     await set(ref(db, `games/${S.gen}/decks/p${S.seat}`), { name: String(deck.name || 'deck').slice(0, 40), cards: deck.cards.slice() });
@@ -3444,6 +3525,8 @@
     const sess = S;
     if (!sess || sess.started) return;
     sess.started = true;
+    stopMatchmaking();
+    sess.onStart.splice(0).forEach((f) => f(true));
     NET.mode = 'online';
     NET.myPlayer = sess.seat;
     NET.transport = { send: sendCommand };
@@ -3564,6 +3647,8 @@
   function leave(opts) {
     const keep = !!(opts && opts.keepSession);
     const sess = S;
+    stopMatchmaking();
+    if (sess) sess.onStart.splice(0).forEach((f) => f(false));
     if (sess) {
       sess.unsubs.forEach((u) => { try { u(); } catch (e) {} });
       try { remove(ref(db, `games/${sess.gen}/presence/p${sess.seat}`)).catch(() => {}); } catch (e) {}
@@ -3576,10 +3661,20 @@
     updateBadge();
   }
 
+  // 待機・探索をやめる（探索中の待機枠も消す）
   async function cancelWaiting() {
+    cancelFlag = true;
+    const code = mm && mm.code;
+    stopMatchmaking();
+    if (code) await removeMyQueueEntry(code);
     const sess = S;
     if (!sess) return;
     if (sess.started) { leave({ keepSession: true }); return; }
+    await abandonRoom(sess);
+  }
+
+  // 待機中の部屋から抜ける（部屋に誰もいなければ部屋ごと消す）
+  async function abandonRoom(sess) {
     try {
       await runTransaction(ref(db, `rooms/${sess.key}`), (cur) => {
         if (!cur || cur.gen !== sess.gen) return;
@@ -3603,12 +3698,124 @@
       ((sess0.seat === 1 && room.p1 === clientId) || (sess0.seat === 2 && room.p2 === clientId));
     if (!mine) { clearSession(); throw new OnlineError('stale'); }
     S = newState(sess0.code, sess0.key, sess0.gen, sess0.seat);
+    S.random = !!sess0.rnd;
     saveSession();
     attachWatchers();
   }
 
+  // ---------- ランダムマッチ ----------
+  // 待機枠 queue/{版数}/open = { code, cid, t }。先に探した人が部屋を作って枠に載せ、次に探した人が枠を取って同じ部屋に入る。
+  const queuePath = () => `queue/${ONLINE_VERSION}/open`;
+  let mm = null;            // 探索中（枠を出している側）の情報
+  let finding = false;      // findRandom 実行中
+  let cancelFlag = false;   // 探索中にキャンセルされた
+
+  function stopMatchmaking() {
+    if (mm) { clearInterval(mm.timer); clearInterval(mm.secTimer); mm = null; }
+  }
+
+  async function removeMyQueueEntry(code) {
+    try {
+      await runTransaction(ref(db, queuePath()),
+        (cur) => (cur && cur.cid === clientId && (!code || cur.code === code) ? null : undefined));
+    } catch (e) { /* 無視 */ }
+  }
+
+  function notifyStatus(msg, kind) {
+    if (typeof setOnlineStatus === 'function') setOnlineStatus(msg, kind);
+  }
+
+  function startSearching(code) {
+    stopMatchmaking();
+    const t0 = Date.now();
+    mm = {
+      code,
+      // 待機枠の生存を知らせ続ける（止まると、一定時間後に他の人から無視される）
+      timer: setInterval(() => {
+        runTransaction(ref(db, queuePath()),
+          (cur) => (cur && cur.cid === clientId && cur.code === code ? Object.assign({}, cur, { t: serverNow() }) : undefined)
+        ).catch(() => {});
+      }, MATCH_CFG.heartbeatMs),
+      secTimer: setInterval(() => {
+        if (!S || S.started) return;
+        notifyStatus(`🎲 対戦相手を探しています…（${Math.floor((Date.now() - t0) / 1000)}秒）\n画面を開いたままお待ちください。`, 'ok');
+      }, 1000)
+    };
+  }
+
+  function waitForStart(sess, ms) {
+    return new Promise((resolve) => {
+      if (sess.started) return resolve(true);
+      let done = false;
+      const fin = (v) => { if (!done) { done = true; resolve(v); } };
+      sess.onStart.push(fin);
+      setTimeout(() => fin(false), ms);
+    });
+  }
+
+  async function findRandom(deck) {
+    if (!db) throw new OnlineError('no_firebase');
+    if (!validDeck(deck)) throw new OnlineError('bad_deck');
+    if (finding) throw new OnlineError('busy');
+    if (S) leave({ keepSession: true });
+    finding = true;
+    cancelFlag = false;
+    try {
+      await waitOffset(2000);
+      for (let attempt = 1; attempt <= MATCH_CFG.maxAttempts; attempt++) {
+        const myCode = 'rm-' + rid(8);
+        let role = null, target = null;
+        // 待機枠があれば取る（ゲスト）。なければ自分が枠を出す（ホスト）。
+        const res = await runTransaction(ref(db, queuePath()), (cur) => {
+          const now = serverNow();
+          if (cur && cur.cid !== clientId && now - (cur.t || 0) < MATCH_CFG.staleMs) {
+            role = 'guest'; target = cur.code;
+            return null;
+          }
+          role = 'host'; target = myCode;
+          return { code: myCode, cid: clientId, t: now };
+        });
+        if (!res.committed || !role) throw new OnlineError('net');
+        if (cancelFlag) { if (role === 'host') await removeMyQueueEntry(myCode); throw new OnlineError('cancelled'); }
+
+        try {
+          await joinRoom(target, deck, { random: true });
+        } catch (e) {
+          if (role === 'host') await removeMyQueueEntry(myCode);
+          if (e && e.code === 'full' && attempt < MATCH_CFG.maxAttempts) continue;
+          throw e;
+        }
+        if (cancelFlag) {
+          if (role === 'host') await removeMyQueueEntry(myCode);
+          if (S) await abandonRoom(S);
+          throw new OnlineError('cancelled');
+        }
+
+        if (role === 'host') {
+          startSearching(myCode);
+          return { seat: S.seat, role: 'host' };
+        }
+
+        // ゲスト：対戦が始まるまで待つ。始まらなければ（相手が離脱）、部屋を抜けて探し直す
+        notifyStatus('✅ 対戦相手が見つかりました。対戦を準備中…', 'ok');
+        const ok = await waitForStart(S, MATCH_CFG.guestStartTimeoutMs);
+        if (cancelFlag) throw new OnlineError('cancelled');
+        if (ok) return { seat: S.seat, role: 'guest' };
+        const stuck = S;
+        if (stuck) { stuck.finished = true; await abandonRoom(stuck); }
+        notifyStatus('相手との接続に失敗したので、もう一度探しています…');
+      }
+      throw new OnlineError('match_failed');
+    } finally {
+      finding = false;
+    }
+  }
+
   window.Online = {
     ready: !!db,
+    findRandom,
+    isSearching: () => finding || !!mm,
+    config: MATCH_CFG,
     joinRoom, cancelWaiting, leave, resume,
     hasSession: () => !!loadSession(),
     genCode: () => rid(6),
