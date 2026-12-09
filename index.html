@@ -54,7 +54,9 @@
     }
 
     /* ===== 横画面（スマホなど高さが低い画面）：スクロールなしで盤面・手札・行動を同時に表示 ===== */
+    .tb-short { display: none; }
     @media (orientation: landscape) and (max-height: 520px) {
+      .tb-short { display: inline; }
       body.in-battle { min-height: 0; height: 100vh; height: 100dvh; overflow: hidden; }
       #screen-battle {
         height: 100vh; height: 100dvh; min-height: 0 !important; padding: 4px !important;
@@ -65,7 +67,14 @@
       #battle-hud > div:first-child { flex: 1 1 0; min-width: 0; flex-wrap: nowrap !important; gap: 6px !important; }
       #battle-hud > div:first-child > div { min-width: 0; white-space: nowrap; overflow: hidden; }
       #battle-hud #battle-top-controls, #battle-top-controls { flex-shrink: 0; }
-      #online-badge { max-width: 52vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 1; min-width: 0; }
+      #online-badge { max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 1; min-width: 0; }
+      #turn-timer, #btn-surrender, #btn-exit-battle, #battle-top-controls button { flex-shrink: 0; white-space: nowrap; }
+      #btn-exit-battle, #btn-surrender { padding-left: 8px !important; padding-right: 8px !important; }
+      #online-badge .ob-long { display: none; }
+      #battle-hud > div:first-child > .hud-turn { flex-shrink: 0 !important; overflow: visible !important; }
+      body.online-battle #battle-hud > div:first-child > .hud-turn { flex-shrink: 0 !important; }
+      .tb-long { display: none; }
+      #battle-turn-badge { padding-left: 6px !important; padding-right: 6px !important; }
       body.online-battle #battle-phase-desc { display: none; }
       #battle-hud button { padding-top: 2px !important; padding-bottom: 2px !important; }
       #battle-phase-desc {
@@ -168,6 +177,7 @@
     /* さらに幅が狭い横画面（小型スマホ）：左右パネルを少し広げ、数値を小さくする */
     @media (orientation: landscape) and (max-height: 520px) and (max-width: 720px) {
       #battle-main-grid { grid-template-columns: minmax(0, 22%) minmax(0, 1fr) minmax(0, 22%) !important; }
+      #online-badge { max-width: 30vw; }
       .panel-stats { gap: 2px !important; }
       .panel-stats > div { padding: 1px 2px !important; }
       .panel-stats > div > div:last-child { font-size: 12px !important; }
@@ -263,6 +273,18 @@
       <div class="flex gap-3 pt-2">
         <button type="button" id="btn-cancel-setup" class="flex-1 py-3 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 font-bold text-sm transition cursor-pointer">キャンセル</button>
         <button type="button" id="btn-confirm-battle" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-amber-600 to-red-700 hover:from-amber-500 hover:to-red-600 text-white font-bold text-sm shadow-lg transition cursor-pointer">対戦スタート！</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SURRENDER CONFIRM MODAL ==================== -->
+  <div id="modal-surrender" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-[#18161d] border border-red-500/40 rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl text-center">
+      <h2 class="text-lg font-bold text-red-300">🏳️ 降参しますか？</h2>
+      <p class="text-sm text-stone-300">降参すると、この対戦は<b class="text-red-300">あなたの負け</b>になります。<br>取り消しはできません。</p>
+      <div class="flex gap-3">
+        <button type="button" id="btn-surrender-cancel" class="flex-1 py-3 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 font-bold text-sm transition cursor-pointer">続ける</button>
+        <button type="button" id="btn-surrender-confirm" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-red-700 to-rose-800 hover:from-red-600 hover:to-rose-700 text-white font-bold text-sm transition cursor-pointer">降参する</button>
       </div>
     </div>
   </div>
@@ -382,8 +404,10 @@
     <div id="battle-hud" class="bg-[#16141a] border border-amber-500/30 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
       <div class="flex flex-wrap items-center gap-3">
         <button type="button" id="btn-exit-battle" class="px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-xs font-bold text-stone-300 cursor-pointer">← 終了</button>
+        <button type="button" id="btn-surrender" class="hidden px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-red-900/60 text-xs font-bold text-stone-300 cursor-pointer">🏳️ 降参</button>
         <span id="online-badge" class="hidden px-2.5 py-0.5 rounded bg-sky-500/20 border border-sky-400/50 text-sky-200 text-xs font-bold"></span>
-        <div>
+        <span id="turn-timer" class="hidden px-2.5 py-0.5 rounded bg-stone-800 border border-stone-600 text-stone-200 text-xs font-bold">⏱ 1:00</span>
+        <div class="hud-turn">
           <span id="battle-turn-badge" class="px-2.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-bold">TURN 0 : リーダー同時出撃</span>
           <span id="battle-phase-desc" class="text-xs sm:text-sm text-stone-200 ml-2 font-medium">両プレイヤーのリーダーを自陣マスに配置してください</span>
         </div>
@@ -1335,12 +1359,14 @@
       renderBattle();
     }
 
-    function initBattleState(deck1, deck2, plannedFirst) {
+    function initBattleState(deck1, deck2, plannedFirst, startTs, limitMs) {
       // 再生（リプレイ）・オンライン同期用に、対戦設定を保存してコマンドログを空にする
       BATTLE_CONFIG = {
         deck1: { name: deck1.name, cards: deck1.cards.slice() },
         deck2: { name: deck2.name, cards: deck2.cards.slice() },
-        first: plannedFirst
+        first: plannedFirst,
+        startTs: startTs,
+        limitMs: limitMs
       };
       CMD_LOG = [];
 
@@ -1363,6 +1389,8 @@
         phase: 'TURN0_DEPLOY',
         turnNumber: 0,
         plannedFirst,
+        turnStartTs: startTs,      // 現在のターンが始まった時刻（オンラインのみ。サーバー時刻のms）
+        turnLimitMs: limitMs,      // 1ターンの制限時間（オンラインのみ）
         firstPlayer: null,
         activePlayer: 1,
         players: {
@@ -2496,6 +2524,15 @@
     }
 
     // コマンドが現在の盤面で有効かを確認（不正・古いコマンドは null 以外のメッセージを返す）
+    // 時間切れコマンドが、期限より早く届いていないか（TIMEOUT_TOL_MS は端末の時刻見積もりの誤差の許容）
+    const TIMEOUT_TOL_MS = 2000;
+    function timeoutTooEarly(cmd) {
+      if (!cmd.timeout) return false;
+      if (!G.turnLimitMs || typeof G.turnStartTs !== 'number' || typeof cmd.ts !== 'number') return true;
+      const tol = Math.min(TIMEOUT_TOL_MS, Math.floor(G.turnLimitMs * 0.1));   // 誤差の許容は制限時間の10%まで
+      return cmd.ts + tol < G.turnStartTs + G.turnLimitMs;
+    }
+
     function validateCommand(cmd) {
       if (!G || G.phase === 'GAME_OVER') return 'game_over';
       const player = G.players[cmd.p];
@@ -2510,6 +2547,7 @@
         if (owner !== cmd.p) return 'wrong_side';
         if (player.leaderDeployed) return 'already_deployed';
         if (getUnitAt(cmd.r, cmd.c)) return 'tile_occupied';
+        if (timeoutTooEarly(cmd)) return 'too_early';
         return null;
       }
 
@@ -2518,7 +2556,9 @@
 
       switch (cmd.t) {
         case 'end':
-          return cmd.turn === G.turnNumber ? null : 'stale_turn';
+          if (cmd.turn !== G.turnNumber) return 'stale_turn';
+          if (timeoutTooEarly(cmd)) return 'too_early';
+          return null;
         case 'summon': {
           const item = player.hand.find(h => h.uid === cmd.uid);
           if (!item || item.status !== 'in_deck' || CARDS[item.cardId].type === 'magic') return 'bad_card';
@@ -2584,6 +2624,7 @@
         return false;
       }
       CMD_LOG.push(cmd);
+      const before = { phase: G.phase, turn: G.turnNumber, active: G.activePlayer };
 
       switch (cmd.t) {
         case 'deploy':
@@ -2609,12 +2650,18 @@
           declareWinner(cmd.p === 1 ? 2 : 1, `PLAYER ${cmd.p} が降参しました。`);
           break;
       }
+      // 新しいターンが始まったら、そのコマンドの時刻を「ターン開始時刻」にする（全員が同じ値になる）
+      if (typeof cmd.ts === 'number' && G.phase === 'MAIN' &&
+          (before.phase !== G.phase || before.turn !== G.turnNumber || before.active !== G.activePlayer)) {
+        G.turnStartTs = cmd.ts;
+      }
       return true;
     }
 
     function declareWinner(winner, reason) {
       G.phase = 'GAME_OVER';
       G.targeting = null;
+      closeSurrenderModal();
       addLog(`🏆 PLAYER ${winner} の勝利！（${reason}）`);
       document.getElementById('victory-title').textContent = `PLAYER ${winner} WIN!`;
       document.getElementById('victory-reason').textContent = reason;
@@ -2630,7 +2677,7 @@
       const conf = cfg || BATTLE_CONFIG;
       REPLAYING = true;
       try {
-        initBattleState(conf.deck1, conf.deck2, conf.first);
+        initBattleState(conf.deck1, conf.deck2, conf.first, conf.startTs, conf.limitMs);
         list.forEach(c => applyCommand(c));
       } finally {
         REPLAYING = false;
@@ -2655,8 +2702,47 @@
     // =========================================================================
     // 9. BATTLE UI RENDERING
     // =========================================================================
+    // 制限時間の表示と、降参ボタンの出し入れ（オンライン対戦中のみ）
+    function updateTurnTimer() {
+      const el = document.getElementById('turn-timer');
+      const sb = document.getElementById('btn-surrender');
+      const online = NET.mode === 'online' && !!G;
+      if (sb) { if (online && G.phase !== 'GAME_OVER') sb.classList.remove('hidden'); else sb.classList.add('hidden'); }
+      if (online && G.phase === 'GAME_OVER') closeSurrenderModal();
+      if (!el) return;
+      if (!online || G.phase === 'GAME_OVER' || typeof G.turnStartTs !== 'number' || !G.turnLimitMs) {
+        el.classList.add('hidden');
+        return;
+      }
+      const nowMs = (window.Online && window.Online.serverNow) ? window.Online.serverNow() : Date.now();
+      const sec = Math.ceil(Math.max(0, G.turnStartTs + G.turnLimitMs - nowMs) / 1000);
+      el.textContent = `⏱ ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+      const mine = G.phase === 'TURN0_DEPLOY' ? !G.players[NET.myPlayer].leaderDeployed : G.activePlayer === NET.myPlayer;
+      el.className = 'px-2.5 py-0.5 rounded border text-xs font-bold ' + (
+        mine && sec <= 10 ? 'bg-red-600/30 border-red-400 text-red-200 animate-pulse'
+        : mine ? 'bg-amber-500/20 border-amber-400/60 text-amber-200'
+        : 'bg-stone-800 border-stone-600 text-stone-300');
+    }
+
+    function openSurrenderModal() {
+      if (!G || NET.mode !== 'online' || G.phase === 'GAME_OVER') return;
+      const m = document.getElementById('modal-surrender');
+      if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+    }
+    function closeSurrenderModal() {
+      const m = document.getElementById('modal-surrender');
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+    }
+    function confirmSurrender() {
+      closeSurrenderModal();
+      if (G && NET.mode === 'online' && G.phase !== 'GAME_OVER') {
+        submitCommand({ t: 'surrender', p: NET.myPlayer });
+      }
+    }
+
     function renderBattle() {
       if (!G) return;
+      updateTurnTimer();
 
       const badge = document.getElementById('battle-turn-badge');
       const desc = document.getElementById('battle-phase-desc');
@@ -2675,7 +2761,7 @@
         desc.textContent = `自陣の空きマスをクリックしてリーダーを配置 (${p1Ready} / ${p2Ready})`;
         topControls.innerHTML = '';
       } else if (G.phase === 'MAIN') {
-        badge.textContent = `TURN ${G.turnNumber} : PLAYER ${G.activePlayer} のターン`;
+        badge.innerHTML = `TURN ${G.turnNumber} : <span class="tb-long">PLAYER </span><span class="tb-short">P</span>${G.activePlayer}<span class="tb-long"> のターン</span>`;
         badge.className = G.activePlayer === 1
           ? 'px-2.5 py-0.5 rounded bg-blue-500/20 border border-blue-400/50 text-blue-300 text-xs font-bold'
           : 'px-2.5 py-0.5 rounded bg-rose-500/20 border border-rose-400/50 text-rose-300 text-xs font-bold';
@@ -3277,6 +3363,9 @@
       bindClick('btn-online-cancel', onlineCancelClicked);
       bindClick('btn-online-join', onlineJoinClicked);
       bindClick('btn-online-random', onlineRandomClicked);
+      bindClick('btn-surrender', openSurrenderModal);
+      bindClick('btn-surrender-cancel', closeSurrenderModal);
+      bindClick('btn-surrender-confirm', confirmSurrender);
       bindClick('btn-online-resume', onlineResumeClicked);
       bindClick('btn-online-gen', () => {
         const input = document.getElementById('online-code-input');
@@ -3318,7 +3407,7 @@
     appId: "1:917792998454:web:d1a93a25dcf63d04224497"
   };
 
-  const ONLINE_VERSION = 'g6';                     // ルール・カードを変えたら上げる（古い画面との混在を防ぐ）
+  const ONLINE_VERSION = 'g7';                     // ルール・カードを変えたら上げる（古い画面との混在を防ぐ）
   const ROOM_TTL_MS = 6 * 60 * 60 * 1000;          // 部屋の有効期間
   const SESSION_KEY = 'grimoire_online_session_v1';
   const CLIENT_KEY = 'grimoire_client_id_v1';
@@ -3328,7 +3417,9 @@
     heartbeatMs: 15000,          // 待機中の「生きている」合図の間隔
     staleMs: 40000,              // この時間更新がない待機枠は、離脱したものとして無視する
     guestStartTimeoutMs: 20000,  // 相手が見つかっても、対戦が始まらなければ探し直す時間
-    maxAttempts: 3               // 探し直しの最大回数
+    maxAttempts: 3,              // 探し直しの最大回数
+    turnLimitMs: 60000,          // 1ターンの制限時間
+    timeoutGraceMs: 3000         // 手番の人が応答しないとき、相手の端末が代わりに時間切れを送るまでの猶予
   };
   let timeOffset = 0;            // サーバー時刻との差（端末の時計のずれ対策）
   let offsetReady = false;       // 差を受け取り済みか
@@ -3426,7 +3517,16 @@
     }
     b.classList.remove('hidden');
     if (document.body && document.body.classList) document.body.classList.add('online-battle');
-    b.textContent = `🌐 あなた: PLAYER ${S.seat} ・ 相手: ${S.oppOnline === false ? '切断中' : '接続中'} ・ 🔑 ${S.random ? '部屋ID' : '合言葉'}: ${S.code}`;
+    // ラベル部分（ob-long）は、横画面の狭いヘッダーでは非表示にする
+    b.textContent = '';
+    const add = (cls, txt) => { const e = document.createElement('span'); if (cls) e.className = cls; e.textContent = txt; b.appendChild(e); };
+    add('', '🌐 ');
+    add('ob-long', 'あなた: ');
+    add('', `PLAYER ${S.seat}`);
+    add('', ` ・ 相手: ${S.oppOnline === false ? '切断中' : '接続中'}`);
+    add('', ' ・ 🔑 ');
+    add('ob-long', S.random ? '部屋ID: ' : '合言葉: ');
+    add('', S.code);
   }
 
   function reportError(e) {
@@ -3446,9 +3546,10 @@
     if (!validDeck(deck)) throw new OnlineError('bad_deck');
 
     const key = codeKey(code);
+    await waitOffset(1500);
     let outcome = null;
     const res = await runTransaction(ref(db, `rooms/${key}`), (cur) => {
-      const now = Date.now();
+      const now = serverNow();
       if (cur && cur.v !== ONLINE_VERSION) { outcome = 'version'; return; }
       if (cur && now - (cur.createdAt || 0) > ROOM_TTL_MS) cur = null;      // 古い部屋は作り直す
       if (!cur) {
@@ -3469,7 +3570,11 @@
     S.random = !!(opts && opts.random);
     saveSession();
     attachWatchers();
-    await set(ref(db, `games/${S.gen}/decks/p${S.seat}`), { name: String(deck.name || 'deck').slice(0, 40), cards: deck.cards.slice() });
+    // 対戦がすでに始まっている部屋（再入室）では、デッキは書き直さない
+    const cfgSnap = await get(ref(db, `games/${S.gen}/config`));
+    if (!cfgSnap.exists()) {
+      await set(ref(db, `games/${S.gen}/decks/p${S.seat}`), { name: String(deck.name || 'deck').slice(0, 40), cards: deck.cards.slice() });
+    }
     return { seat: S.seat };
   }
 
@@ -3514,6 +3619,8 @@
     const cfg = {
       v: ONLINE_VERSION,
       first: Math.random() < 0.5 ? 1 : 2,
+      startTs: Math.round(serverNow()),
+      limitMs: MATCH_CFG.turnLimitMs,
       deck1: { name: String(d1.name || 'P1').slice(0, 40), cards: d1.cards.slice() },
       deck2: { name: String(d2.name || 'P2').slice(0, 40), cards: d2.cards.slice() }
     };
@@ -3525,12 +3632,13 @@
     const sess = S;
     if (!sess || sess.started) return;
     sess.started = true;
+    startClock(sess);
     stopMatchmaking();
     sess.onStart.splice(0).forEach((f) => f(true));
     NET.mode = 'online';
     NET.myPlayer = sess.seat;
     NET.transport = { send: sendCommand };
-    initBattleState(cfg.deck1, cfg.deck2, cfg.first);
+    initBattleState(cfg.deck1, cfg.deck2, cfg.first, cfg.startTs, cfg.limitMs);
 
     // 既に記録されている操作を、最初から順に再生して盤面を復元する
     const snap = await get(ref(db, `games/${sess.gen}/cmds`));
@@ -3565,7 +3673,8 @@
   // ---------- 操作の送信：「次の番号の枠が空いていれば書き込む」方式で順序を決める ----------
   function sendCommand(cmd) {
     if (!S) return;
-    S.queue.push(cmd);
+    // サーバー時刻の目印（ターン開始時刻・時間切れの判定に使う）
+    S.queue.push(Object.assign({ ts: Math.round(serverNow()) }, cmd));
     pump();
   }
 
@@ -3608,6 +3717,39 @@
     }
   }
 
+  // ---------- 制限時間：残り表示の更新と、時間切れコマンドの送信 ----------
+  function startClock(sess) {
+    if (sess.clock) clearInterval(sess.clock);
+    sess.sentAt = {};
+    sess.clock = setInterval(() => tickClock(sess), 250);
+  }
+
+  function tickClock(sess) {
+    if (S !== sess || !G) return;
+    if (typeof updateTurnTimer === 'function') updateTurnTimer();
+    if (sess.finished || G.phase === 'GAME_OVER') return;
+    if (typeof G.turnStartTs !== 'number' || !G.turnLimitMs) return;
+    const over = serverNow() - (G.turnStartTs + G.turnLimitMs);   // 期限を過ぎてからの経過ms
+    if (over < 0) return;
+    const nowMs = Date.now();
+    const trySend = (p, cmd) => {
+      // 自分の番は即座に、相手の番は猶予のあとで代わりに送る（相手の端末が止まっていても進むように）
+      const need = p === sess.seat ? 0 : MATCH_CFG.timeoutGraceMs;
+      if (over < need) return;
+      const k = `${G.phase}:${G.turnNumber}:${p}`;
+      if (sess.sentAt[k] && nowMs - sess.sentAt[k] < 4000) return;   // 同じ状況では4秒空けて再送
+      sess.sentAt[k] = nowMs;
+      sendCommand(cmd);
+    };
+    if (G.phase === 'TURN0_DEPLOY') {
+      [1, 2].forEach((p) => {
+        if (!G.players[p].leaderDeployed) trySend(p, { t: 'deploy', p, r: 1, c: p === 1 ? 0 : 3, timeout: true });
+      });
+    } else if (G.phase === 'MAIN') {
+      trySend(G.activePlayer, { t: 'end', p: G.activePlayer, turn: G.turnNumber, timeout: true });
+    }
+  }
+
   // ---------- 受信した操作を、番号順に盤面へ適用 ----------
   function drain() {
     const sess = S;
@@ -3631,6 +3773,7 @@
     updateBadge();
     if (G && G.phase === 'GAME_OVER' && !sess.finished) {
       sess.finished = true;
+      if (sess.clock) { clearInterval(sess.clock); sess.clock = null; }
       finishGame(sess);
     }
   }
@@ -3648,6 +3791,7 @@
     const keep = !!(opts && opts.keepSession);
     const sess = S;
     stopMatchmaking();
+    if (sess && sess.clock) { clearInterval(sess.clock); sess.clock = null; }
     if (sess) sess.onStart.splice(0).forEach((f) => f(false));
     if (sess) {
       sess.unsubs.forEach((u) => { try { u(); } catch (e) {} });
@@ -3814,6 +3958,7 @@
   window.Online = {
     ready: !!db,
     findRandom,
+    serverNow: () => serverNow(),
     isSearching: () => finding || !!mm,
     config: MATCH_CFG,
     joinRoom, cancelWaiting, leave, resume,
