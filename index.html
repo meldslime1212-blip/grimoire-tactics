@@ -413,7 +413,7 @@
       <div class="lg:col-span-7 bg-[#16141a] p-4 rounded-xl gold-border space-y-3">
         <div class="flex items-center justify-between border-b border-stone-800 pb-2">
           <div class="flex gap-2">
-            <button type="button" id="tab-chars" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-stone-950 cursor-pointer">キャラクター (14)</button>
+            <button type="button" id="tab-chars" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-stone-950 cursor-pointer">キャラクター (15)</button>
             <button type="button" id="tab-magics" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-stone-800 text-stone-300 hover:bg-stone-700 cursor-pointer">魔法カード (9)</button>
           </div>
           <span id="builder-active-slot-hint" class="text-xs text-amber-300 font-semibold">選択中: 👑 リーダー枠</span>
@@ -557,7 +557,7 @@
     // 1. MASTER CARD DATABASE (11 CHARACTERS & 9 MAGIC CARDS)
     // =========================================================================
     const CARDS = {
-      // --- CHARACTERS (14) ---
+      // --- CHARACTERS (15) ---
       shark: {
         id: 'shark', type: 'char', name: 'Shark', icon: '🦈', cost: 7, hp: 30, atk: 6, def: 1,
         passiveName: '鮫肌',
@@ -622,13 +622,13 @@
         skill: {
           name: '癒やしの光', cost: 2,
           targetMode: 'singleAlly',
-          desc: 'エネルギー2: 自分または味方1体を選択し、その対象のHPをGigaの攻撃力分全量回復する。'
+          desc: 'エネルギー2: 自分または味方1体を選択し、その対象のHPをGigaの（攻撃力＋2）分全量回復する。'
         },
         ult: {
-          name: 'ホーリーノヴァ', starCost: 3,
+          name: 'ホーリーノヴァ', starCost: 2,
           allEnemies: true,
           alsoAlliesVisual: true,
-          desc: '★3: 【全体攻撃】敵陣地6マスすべてを強制選択して攻撃力ダメージを与え、味方全体のHPを攻撃力分全量回復。'
+          desc: '★2: 【全体攻撃】敵陣地6マスすべてを強制選択して攻撃力ダメージを与え、味方全体のHPを攻撃力分全量回復。'
         }
       },
       berserker: {
@@ -660,9 +660,9 @@
         }
       },
       bomber: {
-        id: 'bomber', type: 'char', name: '爆弾魔', icon: '💣', cost: 3, hp: 15, atk: 3, def: 0,
+        id: 'bomber', type: 'char', name: '爆弾魔', icon: '💣', cost: 3, hp: 18, atk: 3, def: 0,
         passiveName: '火薬と執念',
-        passiveDesc: '必殺技で敵全体6マスに大ダメージを与えた直後に自爆する。「受け継がれる意志」と抜群の相性（※リーダー非推奨）。',
+        passiveDesc: '必殺技で敵全体6マスにダメージと火傷を与えた直後に自爆する。「受け継がれる意志」と抜群の相性（※リーダー非推奨）。',
         basicAtk: {
           name: '小爆弾', cost: 0,
           relCoords: [{ dc: 1, dr: 0, kind: 'enemy' }],
@@ -677,9 +677,9 @@
           desc: 'エネルギー2: 前方直線2マスの敵に攻撃力ダメージを与え、火傷2を付与。'
         },
         ult: {
-          name: '大爆発', starCost: 2,
+          name: '大爆発', starCost: 1,
           allEnemies: true,
-          desc: '★2: 【全体攻撃】敵陣地6マスすべてを強制選択し、敵全体に15ダメージを与えた後、自身は即座に死亡する。'
+          desc: '★1: 【全体攻撃】敵陣地6マスすべてを強制選択し、敵全体に10ダメージを与えて火傷3を付与した後、自身は即座に死亡する。'
         }
       },
       crab: {
@@ -803,7 +803,7 @@
             { dc: 2, dr: 0, kind: 'enemy' },
             { dc: 3, dr: 0, kind: 'enemy' }
           ],
-          desc: '★2: 奥の2マスの敵に攻撃力+3ダメージ＋永久出血を付与。'
+          desc: '★2: 奥の2マスの敵に攻撃力+3ダメージ＋永久出血1を付与（重ねがけで永久出血2、3…と増える。毎ターン開始時に、その数だけ出血が付く）。'
         }
       },
       alchemist: {
@@ -861,8 +861,8 @@
         },
         skill: {
           name: 'ダガーの一閃', cost: 2,
-          relCoords: [{ dc: 1, dr: 0, kind: 'enemy' }],
-          desc: 'エネルギー2: 前方1マスの敵に攻撃力+2ダメージ。'
+          relCoords: [{ dc: 1, dr: 0, kind: 'enemy' }, { dc: 2, dr: 0, kind: 'enemy' }],
+          desc: 'エネルギー2: 前方直線2マスの敵に攻撃力+2ダメージ。'
         },
         ult: {
           name: '神秘の宝石箱', starCost: 3,
@@ -891,6 +891,29 @@
           name: '終末の審判', starCost: 3,
           allEnemies: true,
           desc: '★3: 【全体攻撃】敵陣地6マスすべてを強制選択し、敵全体に、攻撃力＋（その敵の罪の数×3）のダメージを与える。'
+        }
+      },
+
+      samurai: {
+        id: 'samurai', type: 'char', name: '侍', icon: '⚔️', cost: 5, hp: 22, atk: 5, def: 2,
+        passiveName: '武士の意地',
+        passiveDesc: '敵の攻撃を受けると、自分の次のターンの間、攻撃力+2。',
+        basicAtk: {
+          name: '長刀の一閃', cost: 0,
+          relCoords: [
+            { dc: 1, dr: 0, kind: 'enemy' }, { dc: 2, dr: 0, kind: 'enemy' }, { dc: 3, dr: 0, kind: 'enemy' }
+          ],
+          desc: '前方直線3マスの敵に攻撃力ダメージ（リーチが長い）。'
+        },
+        skill: {
+          name: '捨て身の構え', cost: 1,
+          relCoords: [{ dc: 0, dr: 0, kind: 'ally' }],
+          desc: 'エネルギー1: 自分の攻撃力を永続+1、防御力を永続-1する（最大2回まで。これ以上は使えず、行動も消費しない）。'
+        },
+        ult: {
+          name: '千刃乱舞', starCost: 3,
+          allEnemies: true,
+          desc: '★3: 【全体攻撃】敵陣地6マスすべてを強制選択し、敵全体に攻撃力+8の大ダメージを与え、出血4を付与。'
         }
       },
 
@@ -1482,6 +1505,7 @@
     function getEffectiveAtk(unit) {
       const card = CARDS[unit.cardId];
       let atk = unit.baseAtk + unit.permAtkBonus + unit.tempAtkBonus;
+      if (unit.angerActive) atk += 2;   // 侍【武士の意地】：攻撃を受けた次の自分のターンの間+2
       // Cat: Front column (+1 ATK when in P1 col 1 or P2 col 2)
       if (card.id === 'cat') {
         const isFrontCol = (unit.owner === 1 && unit.col === 1) || (unit.owner === 2 && unit.col === 2);
@@ -1613,6 +1637,16 @@
       const card = CARDS[unit.cardId];
       const actionObj = actionKey === 'basicAtk' ? card.basicAtk : actionKey === 'skill' ? card.skill : card.ult;
 
+      // 回数制限で使えない技：注意だけ出して、行動・コストは消費しない
+      const unusable = actionUnusableReason(unit, actionKey);
+      if (unusable) {
+        showToast(unusable, 'error');
+        G.armedAction = null;
+        clearActionRangePreview();
+        renderBattle();
+        return;
+      }
+
       // First tap: arm ability and highlight target range
       if (!G.armedAction || G.armedAction.unitUid !== unitUid || G.armedAction.actionKey !== actionKey) {
         G.armedAction = { unitUid, actionKey };
@@ -1729,11 +1763,14 @@
         hasMovedThisTurn: false,
         sin: 0,
         finalBattle: 0,
+        stance: 0,
+        angerPending: false,
+        angerActive: false,
         quick: 0,
         bind: 0,
         treasure: false,
         bleed: 0,
-        permBleed: false,
+        permBleed: 0,
         burn: 0,
         invincibleReflect: false,
         deathCostGain: 0,
@@ -1793,6 +1830,10 @@
       G.units.filter(u => u.owner === playerNum).forEach(u => {
         u.hasAttackedThisTurn = false;
         u.hasMovedThisTurn = false;
+        // 侍【武士の意地】：前の相手ターンに攻撃を受けていれば、このターンの間 攻撃力+2
+        u.angerActive = !!u.angerPending;
+        u.angerPending = false;
+        if (u.angerActive) addLog(`🔥 ${CARDS[u.cardId].name} の【武士の意地】！このターンの攻撃力+2！`);
         u.quick = 0;
         u.tempAtkBonus = 0;
         u.tempDefBonus = 0;
@@ -1815,9 +1856,9 @@
           addLog(`🟢 スライムの【自己再生】でHPが1回復！(HP ${u.hp}/${u.maxHp})`);
         }
 
-        if (u.permBleed) {
-          u.bleed += 1;
-          addLog(`🩸 永久出血により ${CARDS[u.cardId].name} に出血1が付与された！`);
+        if (u.permBleed > 0) {
+          u.bleed += u.permBleed;
+          addLog(`🩸 永久出血${u.permBleed}により ${CARDS[u.cardId].name} に出血${u.permBleed}が付与された！`);
         }
 
         if (u.burn > 0) {
@@ -1846,6 +1887,7 @@
         if (u.bleed > 0) u.bleed = 0;
         if (u.bind > 0) u.bind = Math.max(0, u.bind - 1);   // 束縛：持ち主のターン終了ごとに1ずつ減る
         u.quick = 0;
+        u.angerActive = false;
         u.samehadaActive = false;
       });
 
@@ -1899,6 +1941,13 @@
         defender.tookDamagePendingSamehada = true;
       }
       addLog(`💥 ${CARDS[defender.cardId].name} に ${finalDmg} ダメージ！(残HP: ${Math.max(0, defender.hp)})`);
+
+      // 侍の【武士の意地】：敵の攻撃を受けると、次の自分のターンに攻撃力が上がる（重ねがけはしない）
+      if (defender.cardId === 'samurai' && defender.hp > 0 && attacker
+          && isDirectAttack && attacker.owner !== defender.owner && !defender.angerPending) {
+        defender.angerPending = true;
+        addLog(`🔥 ${CARDS[defender.cardId].name} は攻撃を受けて闘志を燃やした！(次の自分のターン、攻撃力+2)`);
+      }
 
       // 執行者の【断罪の報い】：攻撃を受けると、攻撃してきた敵に罪を1付与
       if (defender.cardId === 'executor' && defender.hp > 0 && attacker && attacker.hp > 0
@@ -2116,6 +2165,14 @@
       const card = CARDS[unit.cardId];
       const p = G.players[G.activePlayer];
 
+      const unusableNow = actionUnusableReason(unit, actionKey);
+      if (unusableNow) {
+        showToast(unusableNow, 'error');
+        clearActionRangePreview();
+        renderBattle();
+        return;
+      }
+
       if (p.actionsUsedThisTurn >= MAX_TEAM_ACTIONS) {
         showToast(`このターンの行動回数上限（${MAX_TEAM_ACTIONS}回）に達しています！`, 'error');
         clearActionRangePreview();
@@ -2220,7 +2277,7 @@
             });
           } else if (actionKey === 'skill') {
             if (targetUnit && targetUnit.hp > 0) {
-              healUnit(targetUnit, atk, '癒やしの光');
+              healUnit(targetUnit, atk + 2, '癒やしの光');
             }
           } else if (actionKey === 'ult') {
             addLog(`✨ Gigaの必殺技【ホーリーノヴァ】！敵陣6マス全体攻撃＆味方全体全量回復！`);
@@ -2265,9 +2322,15 @@
               }
             });
           } else if (actionKey === 'ult') {
-            addLog(`💥💣 爆弾魔が【大爆発】で敵陣6マス全体（${enemiesInRange.length}体）へ 15 ダメージ！`);
+            addLog(`💥💣 爆弾魔が【大爆発】で敵陣6マス全体（${enemiesInRange.length}体）へ 10 ダメージ＆火傷3！`);
             enemiesInRange.forEach(e => {
-              if (e.hp > 0) dealDamage(unit, e, 15, false);
+              if (e.hp > 0) {
+                dealDamage(unit, e, 10, false);
+                if (e.hp > 0) {
+                  e.burn += 3;
+                  addLog(`🔥 ${CARDS[e.cardId].name} に火傷3を付与！`);
+                }
+              }
             });
             if (unit.hp > 0) {
               addLog(`💥 爆弾魔は自爆により即座に死亡した！`);
@@ -2390,8 +2453,8 @@
               if (e.hp > 0) {
                 dealDamage(unit, e, atk + 3);
                 if (e.hp > 0) {
-                  e.permBleed = true;
-                  addLog(`🩸 ${CARDS[e.cardId].name} に永久出血を付与！`);
+                  e.permBleed += 1;
+                  addLog(`🩸 ${CARDS[e.cardId].name} に永久出血1を付与！(永久出血 計${e.permBleed})`);
                 }
               }
             });
@@ -2474,6 +2537,30 @@
           }
           break;
 
+        case 'samurai':
+          if (actionKey === 'basicAtk') {
+            enemiesInRange.forEach(e => {
+              if (e.hp > 0) dealDamage(unit, e, atk);
+            });
+          } else if (actionKey === 'skill') {
+            unit.stance += 1;
+            unit.permAtkBonus += 1;
+            unit.baseDef -= 1;
+            addLog(`⚔️ 侍の【捨て身の構え】！攻撃力永続+1・防御力永続-1！(${unit.stance}/${SAMURAI_STANCE_MAX}回目)`);
+          } else if (actionKey === 'ult') {
+            addLog(`⚔️ 侍の必殺技【千刃乱舞】！敵陣6マス全体（${enemiesInRange.length}体）に大ダメージ＆出血4！`);
+            enemiesInRange.forEach(e => {
+              if (e.hp > 0) {
+                dealDamage(unit, e, atk + 8);
+                if (e.hp > 0) {
+                  e.bleed += 4;
+                  addLog(`🩸 ${CARDS[e.cardId].name} に出血4を付与！`);
+                }
+              }
+            });
+          }
+          break;
+
         case 'alchemist':
           if (actionKey === 'basicAtk') {
             enemiesInRange.forEach(e => {
@@ -2496,6 +2583,15 @@
     }
 
     // --- MAGIC CARD USAGE ---
+    // 回数制限などで、今は使えない技の理由（使えるなら null）。使えない場合は行動もコストも消費しない。
+    const SAMURAI_STANCE_MAX = 2;
+    function actionUnusableReason(unit, actionKey) {
+      if (unit && unit.cardId === 'samurai' && actionKey === 'skill' && (unit.stance || 0) >= SAMURAI_STANCE_MAX) {
+        return `【${CARDS.samurai.skill.name}】はこれ以上使えません（最大${SAMURAI_STANCE_MAX}回まで）。行動は消費されません。`;
+      }
+      return null;
+    }
+
     // 【最終決戦】の効果の強さ：自分のリーダー以外にキャラクターがいなければ強化(2)、それ以外は通常(1)
     function finalBattleLevel(owner) {
       return G.units.filter(u => u.owner === owner).every(u => u.isLeader) ? 2 : 1;
@@ -2759,6 +2855,7 @@
           const unit = getUnitByUid(cmd.uid);
           if (!unit || unit.owner !== cmd.p) return 'bad_unit';
           if (!['basicAtk', 'skill', 'ult'].includes(cmd.key)) return 'bad_action';
+          if (actionUnusableReason(unit, cmd.key)) return 'unusable';
           const aCard = CARDS[unit.cardId];
           const aObj = cmd.key === 'basicAtk' ? aCard.basicAtk : cmd.key === 'skill' ? aCard.skill : aCard.ult;
           if (!aObj) return 'bad_action';
@@ -3147,11 +3244,14 @@
             if (unit.quick > 0) badges.push(`<span class="px-1 rounded bg-emerald-500/30 text-emerald-200">⚡速${unit.quick}</span>`);
             if (unit.defDown > 0) badges.push(`<span class="px-1 rounded bg-orange-500/30 text-orange-200">🔻防-${unit.defDown}</span>`);
             if (unit.finalBattle > 0) badges.push(`<span class="px-1 rounded bg-orange-400/30 text-orange-100">🔥最終決戦${unit.finalBattle === 2 ? '★' : ''}</span>`);
+            if (unit.stance > 0) badges.push(`<span class="px-1 rounded bg-red-700/40 text-red-100">⚔️構え${unit.stance}</span>`);
+            if (unit.angerActive) badges.push(`<span class="px-1 rounded bg-red-500/40 text-red-100">🔥意地+2</span>`);
+            else if (unit.angerPending) badges.push(`<span class="px-1 rounded bg-red-900/50 text-red-200">🔥次ターン+2</span>`);
             if (unit.sin > 0) badges.push(`<span class="px-1 rounded bg-violet-500/30 text-violet-100">⚖️罪${unit.sin}</span>`);
             if (unit.treasure) badges.push(`<span class="px-1 rounded bg-yellow-400/30 text-yellow-100">💎財宝</span>`);
             if (unit.bind > 0) badges.push(`<span class="px-1 rounded bg-fuchsia-500/30 text-fuchsia-200">⛓️束縛${unit.bind}</span>`);
             if (unit.bleed > 0) badges.push(`<span class="px-1 rounded bg-red-500/40 text-red-200">🩸出${unit.bleed}</span>`);
-            if (unit.permBleed) badges.push(`<span class="px-1 rounded bg-rose-700/60 text-rose-100">🩸永</span>`);
+            if (unit.permBleed > 0) badges.push(`<span class="px-1 rounded bg-rose-700/60 text-rose-100">🩸永久出血${unit.permBleed}</span>`);
             if (unit.burn > 0) badges.push(`<span class="px-1 rounded bg-orange-500/40 text-orange-200">🔥火${unit.burn}</span>`);
             if (unit.invincibleReflect) badges.push(`<span class="px-1 rounded bg-amber-400/40 text-amber-100">🛡️反射</span>`);
             if (unit.deathCostGain > 0) badges.push(`<span class="px-1 rounded bg-amber-500/30 text-amber-200">🕯️遺志</span>`);
@@ -3331,7 +3431,7 @@
               <span>${isArmed('skill') ? '▶ もう一度押して実行！' : `技2: ${card.skill.name}`}</span>
               ${skillCostBadge}
             </div>
-            <p class="text-[11px] text-stone-300 mt-1">${card.skill.desc}</p>
+            <p class="text-[11px] text-stone-300 mt-1">${card.skill.desc}${unit.cardId === 'samurai' ? `<b class="text-amber-300">（使用 ${unit.stance || 0}/${SAMURAI_STANCE_MAX}回）</b>` : ''}</p>
           </button>
 
           <!-- Ultimate -->
@@ -3619,7 +3719,7 @@
     appId: "1:917792998454:web:d1a93a25dcf63d04224497"
   };
 
-  const ONLINE_VERSION = 'g9';                     // ルール・カードを変えたら上げる（古い画面との混在を防ぐ）
+  const ONLINE_VERSION = 'g10';                     // ルール・カードを変えたら上げる（古い画面との混在を防ぐ）
   const ROOM_TTL_MS = 6 * 60 * 60 * 1000;          // 部屋の有効期間
   const SESSION_KEY = 'grimoire_online_session_v1';
   const CLIENT_KEY = 'grimoire_client_id_v1';
