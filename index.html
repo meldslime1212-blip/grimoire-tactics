@@ -56,6 +56,10 @@
     /* ===== 横画面（スマホなど高さが低い画面）：スクロールなしで盤面・手札・行動を同時に表示 ===== */
     .tb-short { display: none; }
 
+    /* 能力値の表示：元の値より高ければ明るく太く、低ければ少し暗く */
+    .stat-up { display: inline-block; filter: brightness(1.7); font-weight: 900; text-shadow: 0 0 6px currentColor; }
+    .stat-down { display: inline-block; filter: brightness(0.65); }
+
     /* ターン開始の演出：画面中央に大きな帯を一瞬だけ出す（操作はそのまま通る） */
     #turn-banner { position: fixed; left: 0; right: 0; top: 28%; z-index: 45; pointer-events: none; }
     @keyframes banner-pop {
@@ -413,7 +417,7 @@
       <div class="lg:col-span-7 bg-[#16141a] p-4 rounded-xl gold-border space-y-3">
         <div class="flex items-center justify-between border-b border-stone-800 pb-2">
           <div class="flex gap-2">
-            <button type="button" id="tab-chars" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-stone-950 cursor-pointer">キャラクター (15)</button>
+            <button type="button" id="tab-chars" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-stone-950 cursor-pointer">キャラクター (16)</button>
             <button type="button" id="tab-magics" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-stone-800 text-stone-300 hover:bg-stone-700 cursor-pointer">魔法カード (9)</button>
           </div>
           <span id="builder-active-slot-hint" class="text-xs text-amber-300 font-semibold">選択中: 👑 リーダー枠</span>
@@ -557,7 +561,7 @@
     // 1. MASTER CARD DATABASE (11 CHARACTERS & 9 MAGIC CARDS)
     // =========================================================================
     const CARDS = {
-      // --- CHARACTERS (15) ---
+      // --- CHARACTERS (16) ---
       shark: {
         id: 'shark', type: 'char', name: 'Shark', icon: '🦈', cost: 7, hp: 30, atk: 6, def: 1,
         passiveName: '鮫肌',
@@ -895,7 +899,7 @@
       },
 
       samurai: {
-        id: 'samurai', type: 'char', name: '侍', icon: '⚔️', cost: 5, hp: 22, atk: 5, def: 2,
+        id: 'samurai', type: 'char', name: '侍', icon: '⚔️', cost: 5, hp: 22, atk: 4, def: 2,
         passiveName: '武士の意地',
         passiveDesc: '敵の攻撃を受けると、自分の次のターンの間、攻撃力+2。',
         basicAtk: {
@@ -914,6 +918,31 @@
           name: '千刃乱舞', starCost: 3,
           allEnemies: true,
           desc: '★3: 【全体攻撃】敵陣地6マスすべてを強制選択し、敵全体に攻撃力+8の大ダメージを与え、出血4を付与。'
+        }
+      },
+
+      golem: {
+        id: 'golem', type: 'char', name: 'ゴーレム', icon: '🗿', cost: 5, hp: 30, atk: 4, def: 2,
+        passiveName: '',
+        passiveDesc: '',
+        basicAtk: {
+          name: '岩の拳', cost: 0,
+          relCoords: [{ dc: 1, dr: 0, kind: 'enemy' }],
+          desc: '前方1マスの敵に攻撃力+1ダメージ。'
+        },
+        skill: {
+          name: '大地の咆哮', cost: 3,
+          allEnemies: true,
+          alsoAlliesVisual: true,
+          allyLabel: '防御+1',
+          desc: 'エネルギー3: 【全体攻撃】敵陣地6マスすべてを強制選択し、敵全体に攻撃力ダメージを与える。さらに、自分を含む味方全員の防御力を永続+1する。'
+        },
+        ult: {
+          name: '大岩の轟撃', starCost: 3,
+          relCoords: [
+            { dc: 1, dr: 0, kind: 'enemy' }, { dc: 2, dr: 0, kind: 'enemy' }, { dc: 3, dr: 0, kind: 'enemy' }
+          ],
+          desc: '★3: 前方の一直線上（盤面の端まで）の敵全員に攻撃力+2ダメージを与え、1ターンの間【行動不能】にする（そのキャラは移動も攻撃もできない）。'
         }
       },
 
@@ -1593,7 +1622,7 @@
       } else if (actionObj.allAllies) {
         hitSummary = `自分を含む味方全員 ${allyHits}体に付与`;
       } else if (actionObj.allEnemies && actionObj.alsoAlliesVisual) {
-        hitSummary = `敵陣6マス強制選択（敵${enemyHits}体 / 味方${allyHits}体回復）`;
+        hitSummary = `敵陣6マス強制選択（敵${enemyHits}体 / 味方${allyHits}体${actionObj.allyLabel || '回復'}）`;
       } else if (actionObj.allEnemies) {
         hitSummary = `敵陣6マス強制選択（敵${enemyHits}体ヒット）`;
       } else if (actionObj.relCoords && actionObj.relCoords.every(rc => rc.kind === 'ally')) {
@@ -1636,6 +1665,16 @@
 
       const card = CARDS[unit.cardId];
       const actionObj = actionKey === 'basicAtk' ? card.basicAtk : actionKey === 'skill' ? card.skill : card.ult;
+
+      // 行動不能：注意だけ出して、何も消費しない
+      const stunnedMsg = stunReason(unit);
+      if (stunnedMsg) {
+        showToast(stunnedMsg, 'error');
+        G.armedAction = null;
+        clearActionRangePreview();
+        renderBattle();
+        return;
+      }
 
       // 回数制限で使えない技：注意だけ出して、行動・コストは消費しない
       const unusable = actionUnusableReason(unit, actionKey);
@@ -1764,6 +1803,7 @@
         sin: 0,
         finalBattle: 0,
         stance: 0,
+        stun: 0,
         angerPending: false,
         angerActive: false,
         quick: 0,
@@ -1888,6 +1928,7 @@
         if (u.bind > 0) u.bind = Math.max(0, u.bind - 1);   // 束縛：持ち主のターン終了ごとに1ずつ減る
         u.quick = 0;
         u.angerActive = false;
+        if (u.stun > 0) u.stun -= 1;   // 行動不能は、持ち主のターンが終わると1ターン分が消える
         u.samehadaActive = false;
       });
 
@@ -2112,6 +2153,10 @@
         showToast('このキャラクターは、このターンすでに移動しています！（移動は1ターンに1回まで）', 'error');
         return;
       }
+      if (unit.stun > 0) {
+        showToast(stunReason(unit), 'error');
+        return;
+      }
 
       const p = G.players[G.activePlayer];
       const minCol = unit.owner === 1 ? 0 : 2;
@@ -2144,6 +2189,7 @@
     function executeMove(unitUid, r, c) {
       const unit = getUnitByUid(unitUid);
       const p = G.players[G.activePlayer];
+      if (!unit || unit.stun > 0) return;   // 行動不能のキャラは移動できない
       const moveCost = getMoveCost(unit, r, c);
 
       p.cost -= moveCost;
@@ -2165,6 +2211,13 @@
       const card = CARDS[unit.cardId];
       const p = G.players[G.activePlayer];
 
+      const stunnedNow = stunReason(unit);
+      if (stunnedNow) {
+        showToast(stunnedNow, 'error');
+        clearActionRangePreview();
+        renderBattle();
+        return;
+      }
       const unusableNow = actionUnusableReason(unit, actionKey);
       if (unusableNow) {
         showToast(unusableNow, 'error');
@@ -2537,6 +2590,33 @@
           }
           break;
 
+        case 'golem':
+          if (actionKey === 'basicAtk') {
+            enemiesInRange.forEach(e => {
+              if (e.hp > 0) dealDamage(unit, e, atk + 1);
+            });
+          } else if (actionKey === 'skill') {
+            addLog(`🗿 ゴーレムの【大地の咆哮】！敵全体 ${enemiesInRange.length}体にヒット！`);
+            enemiesInRange.forEach(e => {
+              if (e.hp > 0) dealDamage(unit, e, atk);
+            });
+            const team = G.units.filter(u => u.owner === unit.owner && u.hp > 0);
+            team.forEach(a => { a.baseDef += 1; });
+            addLog(`🛡️ 味方${team.length}体の防御力が永続+1！`);
+          } else if (actionKey === 'ult') {
+            addLog(`🗿 ゴーレムの必殺技【大岩の轟撃】！一直線上 ${enemiesInRange.length}体にヒット！`);
+            enemiesInRange.forEach(e => {
+              if (e.hp > 0) {
+                dealDamage(unit, e, atk + 2);
+                if (e.hp > 0) {
+                  e.stun = 1;
+                  addLog(`💫 ${CARDS[e.cardId].name} は1ターンの間、行動不能！（移動も攻撃もできない）`);
+                }
+              }
+            });
+          }
+          break;
+
         case 'samurai':
           if (actionKey === 'basicAtk') {
             enemiesInRange.forEach(e => {
@@ -2583,6 +2663,12 @@
     }
 
     // --- MAGIC CARD USAGE ---
+    // 行動不能（移動も攻撃もできない）のとき、その理由（なければ null）
+    function stunReason(unit) {
+      if (unit && unit.stun > 0) return `💫 ${CARDS[unit.cardId].name} は行動不能です（このターンは移動も攻撃もできません）。行動は消費されません。`;
+      return null;
+    }
+
     // 回数制限などで、今は使えない技の理由（使えるなら null）。使えない場合は行動もコストも消費しない。
     const SAMURAI_STANCE_MAX = 2;
     function actionUnusableReason(unit, actionKey) {
@@ -2760,6 +2846,13 @@
     }
 
     // コマンドが現在の盤面で有効かを確認（不正・古いコマンドは null 以外のメッセージを返す）
+    // 能力値の表示：カードの基本値より高ければ明るく、低ければ少し暗くして示す
+    function statHtml(effective, base) {
+      if (effective > base) return `<span class="stat-up">${effective}</span>`;
+      if (effective < base) return `<span class="stat-down">${effective}</span>`;
+      return `${effective}`;
+    }
+
     // ---- ターン開始の演出 ----
     let bannerTimer = null;
     function hideBanner() {
@@ -2844,6 +2937,7 @@
           const unit = getUnitByUid(cmd.uid);
           if (!unit || unit.owner !== cmd.p || unit.hasAttackedThisTurn) return 'bad_unit';
           if (unit.hasMovedThisTurn) return 'already_moved';
+          if (unit.stun > 0) return 'stunned';
           const minCol = cmd.p === 1 ? 0 : 2;
           if (cmd.c < minCol || cmd.c > minCol + 1 || cmd.r < 0 || cmd.r > 2) return 'wrong_side';
           if (getUnitAt(cmd.r, cmd.c)) return 'tile_occupied';
@@ -2856,6 +2950,7 @@
           if (!unit || unit.owner !== cmd.p) return 'bad_unit';
           if (!['basicAtk', 'skill', 'ult'].includes(cmd.key)) return 'bad_action';
           if (actionUnusableReason(unit, cmd.key)) return 'unusable';
+          if (unit.stun > 0) return 'stunned';
           const aCard = CARDS[unit.cardId];
           const aObj = cmd.key === 'basicAtk' ? aCard.basicAtk : cmd.key === 'skill' ? aCard.skill : aCard.ult;
           if (!aObj) return 'bad_action';
@@ -3244,6 +3339,7 @@
             if (unit.quick > 0) badges.push(`<span class="px-1 rounded bg-emerald-500/30 text-emerald-200">⚡速${unit.quick}</span>`);
             if (unit.defDown > 0) badges.push(`<span class="px-1 rounded bg-orange-500/30 text-orange-200">🔻防-${unit.defDown}</span>`);
             if (unit.finalBattle > 0) badges.push(`<span class="px-1 rounded bg-orange-400/30 text-orange-100">🔥最終決戦${unit.finalBattle === 2 ? '★' : ''}</span>`);
+            if (unit.stun > 0) badges.push(`<span class="px-1 rounded bg-yellow-500/40 text-yellow-100">💫行動不能</span>`);
             if (unit.stance > 0) badges.push(`<span class="px-1 rounded bg-red-700/40 text-red-100">⚔️構え${unit.stance}</span>`);
             if (unit.angerActive) badges.push(`<span class="px-1 rounded bg-red-500/40 text-red-100">🔥意地+2</span>`);
             else if (unit.angerPending) badges.push(`<span class="px-1 rounded bg-red-900/50 text-red-200">🔥次ターン+2</span>`);
@@ -3274,7 +3370,7 @@
                 <div class="space-y-0.5 my-1">
                   <div class="flex justify-between text-[10px] font-bold">
                     <span class="tile-hp text-emerald-300">HP ${unit.hp}/${unit.maxHp}</span>
-                    <span class="tile-atkdef text-stone-300">攻${atk} 防${def}</span>
+                    <span class="tile-atkdef text-stone-300">攻${statHtml(atk, card.atk)} 防${statHtml(def, card.def)}</span>
                   </div>
                   <div class="tile-hpbar w-full h-1.5 bg-black/70 rounded-full overflow-hidden">
                     <div class="h-full bg-gradient-to-r from-emerald-500 to-lime-400 transition-all" style="width:${hpPct}%"></div>
@@ -3365,8 +3461,8 @@
       const activePlayerObj = G.players[G.activePlayer];
       const remTeamActions = Math.max(0, MAX_TEAM_ACTIONS - activePlayerObj.actionsUsedThisTurn);
       const isMine = G.phase === 'MAIN' && unit.owner === G.activePlayer;
-      const canAct = isMine && remTeamActions > 0;
-      const canMove = isMine && !unit.hasAttackedThisTurn && !unit.hasMovedThisTurn;
+      const canAct = isMine && remTeamActions > 0 && !(unit.stun > 0);
+      const canMove = isMine && !unit.hasAttackedThisTurn && !unit.hasMovedThisTurn && !(unit.stun > 0);
       const atk = getEffectiveAtk(unit);
       const def = getEffectiveDef(unit);
 
@@ -3392,9 +3488,10 @@
                 <span class="text-xs text-amber-300">${isMine ? (remTeamActions > 0 ? `● 残り行動 ${remTeamActions}/${MAX_TEAM_ACTIONS}` : '✕ 行動回数終了') : ''}</span>
                 ${unit.hasAttackedThisTurn ? '<span class="text-[11px] px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/40">行動済(移動不可・再行動可)</span>' : ''}
                 ${unit.hasMovedThisTurn ? '<span class="text-[11px] px-2 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-500/40">移動済(再移動不可・行動可)</span>' : ''}
+                ${unit.stun > 0 ? '<span class="text-[11px] px-2 py-0.5 rounded bg-yellow-950 text-yellow-300 border border-yellow-500/50">💫 行動不能(移動・攻撃不可)</span>' : ''}
               </div>
               <div class="text-xs text-stone-300 mt-0.5">
-                HP: <b class="text-emerald-400">${unit.hp}/${unit.maxHp}</b> | 攻撃力: <b class="text-rose-400">${atk}</b> | 防御力: <b class="text-sky-400">${def}</b>
+                HP: <b class="text-emerald-400">${unit.hp}/${unit.maxHp}</b> | 攻撃力: <b class="text-rose-400">${statHtml(atk, card.atk)}</b> | 防御力: <b class="text-sky-400">${statHtml(def, card.def)}</b>
                 ${card.passiveName ? `<span class="cmd-passive text-stone-400 ml-2">[${card.passiveName}: ${card.passiveDesc}]</span>` : ''}
               </div>
             </div>
@@ -3719,7 +3816,7 @@
     appId: "1:917792998454:web:d1a93a25dcf63d04224497"
   };
 
-  const ONLINE_VERSION = 'g10';                     // ルール・カードを変えたら上げる（古い画面との混在を防ぐ）
+  const ONLINE_VERSION = 'g11';                     // ルール・カードを変えたら上げる（古い画面との混在を防ぐ）
   const ROOM_TTL_MS = 6 * 60 * 60 * 1000;          // 部屋の有効期間
   const SESSION_KEY = 'grimoire_online_session_v1';
   const CLIENT_KEY = 'grimoire_client_id_v1';
