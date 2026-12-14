@@ -56,6 +56,22 @@
     /* ===== 横画面（スマホなど高さが低い画面）：スクロールなしで盤面・手札・行動を同時に表示 ===== */
     .tb-short { display: none; }
 
+    /* ダメージ数字：食らったキャラに重なって、大きくなりながら表示される */
+    .damage-layer { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; z-index: 30; overflow: visible; }
+    @keyframes damage-pop {
+      0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+      12%  { opacity: 1; transform: translate(-50%, -55%) scale(0.95); }
+      70%  { opacity: 1; transform: translate(-50%, -85%) scale(1.3); }
+      100% { opacity: 0; transform: translate(-50%, -110%) scale(1.45); }
+    }
+    .damage-popup {
+      position: absolute; font-weight: 900; line-height: 1; white-space: nowrap; pointer-events: none;
+      text-shadow: 0.04em 0 #fff, -0.04em 0 #fff, 0 0.04em #fff, 0 -0.04em #fff,
+                   0.03em 0.03em #fff, -0.03em -0.03em #fff, 0.03em -0.03em #fff, -0.03em 0.03em #fff,
+                   0 0.09em 0.16em rgba(0, 0, 0, 0.85);
+      animation: damage-pop 1.05s ease-out both;
+    }
+
     /* 能力値の表示：元の値より高ければ明るく太く、低ければ少し暗く */
     .stat-up { display: inline-block; filter: brightness(1.7); font-weight: 900; text-shadow: 0 0 6px currentColor; }
     .stat-down { display: inline-block; filter: brightness(0.65); }
@@ -486,6 +502,7 @@
             <span class="text-rose-400">PLAYER 2 陣地 (列 3-4) ▶</span>
           </div>
           <div id="battle-grid" class="tile-grid aspect-[4/3] w-full"></div>
+          <div id="damage-layer" class="damage-layer"></div>
 
           <!-- Movement / Magic / Single-Target Skill Banner -->
           <div id="targeting-banner" class="hidden mt-3 bg-amber-950/90 border border-amber-400 rounded-xl px-4 py-2.5 flex items-center justify-between">
@@ -1977,6 +1994,57 @@
       }
     }
 
+    // ---- ダメージ数字の演出 ----
+    let pendingDamagePopups = [];
+    // 数字の大きさと色：1〜20ダメージを 0〜1 に対応させる（20以上は上限）。色は 白 → 赤 → 濃い赤。
+    function damagePopupStyle(dmg, unitPx) {
+      const t = Math.max(0, Math.min(1, (dmg - 1) / 19));
+      const u = Math.max(56, Math.min(120, unitPx || 80));
+      const size = Math.round(u * (0.28 + 0.62 * t));
+      let rgb;
+      if (t <= 0.6) {
+        const k = t / 0.6;                       // 白(255,255,255) → 赤(255,40,40)
+        rgb = [255, Math.round(255 - 215 * k), Math.round(255 - 215 * k)];
+      } else {
+        const k = (t - 0.6) / 0.4;               // 赤(255,40,40) → 濃い赤(150,0,0)
+        rgb = [Math.round(255 - 105 * k), Math.round(40 - 40 * k), Math.round(40 - 40 * k)];
+      }
+      return { t, size, color: `rgb(${rgb.join(',')})` };
+    }
+    function queueDamagePopup(unit, dmg) {
+      if (REPLAYING || !unit || !(dmg > 0)) return;      // 過去の再生中（復帰時など）は出さない
+      if (pendingDamagePopups.length < 60) pendingDamagePopups.push({ r: unit.row, c: unit.col, dmg });
+    }
+    function flushDamagePopups() {
+      if (pendingDamagePopups.length === 0) return;
+      const list = pendingDamagePopups;
+      pendingDamagePopups = [];
+      const layer = document.getElementById('damage-layer');
+      const grid = document.getElementById('battle-grid');
+      if (!layer || !grid || !grid.children || grid.children.length < 12) return;
+      const lr = layer.getBoundingClientRect();
+      const perTile = {};
+      list.forEach((pp) => {
+        const cell = grid.children[pp.r * 4 + pp.c];
+        if (!cell) return;
+        const cr = cell.getBoundingClientRect();
+        const key = pp.r * 4 + pp.c;
+        const n = (perTile[key] = (perTile[key] || 0) + 1);
+        const st = damagePopupStyle(pp.dmg, cr.width);
+        const e = document.createElement('div');
+        e.className = 'damage-popup';
+        e.textContent = String(pp.dmg);
+        // 同じマスに続けて出るときは、少しずらして時間差で出す
+        e.style.left = (cr.left - lr.left + cr.width / 2 + (n - 1) * 9 * (n % 2 ? 1 : -1)) + 'px';
+        e.style.top = (cr.top - lr.top + cr.height / 2 + (n - 1) * 10) + 'px';
+        e.style.fontSize = st.size + 'px';
+        e.style.color = st.color;
+        e.style.animationDelay = ((n - 1) * 0.2) + 's';
+        layer.appendChild(e);
+        setTimeout(() => { if (e.parentNode) e.parentNode.removeChild(e); }, 1400 + (n - 1) * 200);
+      });
+    }
+
     // 罪を付与する（状態異常「罪」：消えない。数が多いほど執行者の技のダメージが増える）
     function addSin(unit, n) {
       if (!unit || unit.hp <= 0) return;
@@ -2008,6 +2076,7 @@
         defender.tookDamagePendingSamehada = true;
       }
       addLog(`💥 ${CARDS[defender.cardId].name} に ${finalDmg} ダメージ！(残HP: ${Math.max(0, defender.hp)})`);
+      queueDamagePopup(defender, finalDmg);   // 食らったキャラの上に、最終ダメージの数字を出す
 
       // 侍の【武士の意地】：敵の攻撃を受けると、次の自分のターンに攻撃力が上がる（重ねがけはしない）
       if (defender.cardId === 'samurai' && defender.hp > 0 && attacker
@@ -3243,6 +3312,7 @@
 
       const logBox = document.getElementById('battle-log');
       logBox.innerHTML = G.logs.map(l => `<div class="border-b border-stone-900 pb-0.5">${l}</div>`).join('');
+      flushDamagePopups();   // タイルを描き直した後に、ダメージ数字を重ねる
     }
 
     function renderPlayerSidePanel(pNum) {
