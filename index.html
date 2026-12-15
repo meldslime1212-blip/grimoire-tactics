@@ -1937,6 +1937,7 @@
         if (u.cardId === 'slime' && u.hp > 0 && u.hp < u.maxHp) {
           u.hp = Math.min(u.maxHp, u.hp + 1);
           addLog(`🟢 スライムの【自己再生】でHPが1回復！(HP ${u.hp}/${u.maxHp})`);
+          queueHealPopup(u, 1);
         }
 
         if (u.permBleed > 0) {
@@ -2011,9 +2012,19 @@
       }
       return { t, size, color: `rgb(${rgb.join(',')})` };
     }
+    // 回復の数字：色は黄緑で固定（値によるグラデーションなし）。大きさはダメージと同じく、値に応じて変わる。
+    const HEAL_POPUP_COLOR = 'rgb(166,224,44)';
+    function healPopupStyle(amount, unitPx) {
+      const base = damagePopupStyle(amount, unitPx);
+      return { t: base.t, size: base.size, color: HEAL_POPUP_COLOR };
+    }
     function queueDamagePopup(unit, dmg) {
       if (REPLAYING || !unit || !(dmg > 0)) return;      // 過去の再生中（復帰時など）は出さない
-      if (pendingDamagePopups.length < 60) pendingDamagePopups.push({ r: unit.row, c: unit.col, dmg });
+      if (pendingDamagePopups.length < 60) pendingDamagePopups.push({ r: unit.row, c: unit.col, dmg, kind: 'damage' });
+    }
+    function queueHealPopup(unit, amount) {
+      if (REPLAYING || !unit || !(amount > 0)) return;   // 実際に回復した量が0なら出さない
+      if (pendingDamagePopups.length < 60) pendingDamagePopups.push({ r: unit.row, c: unit.col, dmg: amount, kind: 'heal' });
     }
     function flushDamagePopups() {
       if (pendingDamagePopups.length === 0) return;
@@ -2030,9 +2041,10 @@
         const cr = cell.getBoundingClientRect();
         const key = pp.r * 4 + pp.c;
         const n = (perTile[key] = (perTile[key] || 0) + 1);
-        const st = damagePopupStyle(pp.dmg, cr.width);
+        const isHeal = pp.kind === 'heal';
+        const st = isHeal ? healPopupStyle(pp.dmg, cr.width) : damagePopupStyle(pp.dmg, cr.width);
         const e = document.createElement('div');
-        e.className = 'damage-popup';
+        e.className = isHeal ? 'damage-popup heal-popup' : 'damage-popup';
         e.textContent = String(pp.dmg);
         // 同じマスに続けて出るときは、少しずらして時間差で出す
         e.style.left = (cr.left - lr.left + cr.width / 2 + (n - 1) * 9 * (n % 2 ? 1 : -1)) + 'px';
@@ -2129,6 +2141,7 @@
       unit.hp = Math.min(unit.maxHp, unit.hp + healAmount);
       const actual = unit.hp - before;
       addLog(`💚 【${reason}】${CARDS[unit.cardId].name} のHPが ${actual} 全量回復 (${unit.hp}/${unit.maxHp})`);
+      queueHealPopup(unit, actual);   // 実際に回復した量を、黄緑色で表示
     }
 
     function handleUnitDeath(victim, killer) {
