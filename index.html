@@ -433,7 +433,7 @@
       <div class="lg:col-span-7 bg-[#16141a] p-4 rounded-xl gold-border space-y-3">
         <div class="flex items-center justify-between border-b border-stone-800 pb-2">
           <div class="flex gap-2">
-            <button type="button" id="tab-chars" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-stone-950 cursor-pointer">キャラクター (17)</button>
+            <button type="button" id="tab-chars" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-stone-950 cursor-pointer">キャラクター (18)</button>
             <button type="button" id="tab-magics" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-stone-800 text-stone-300 hover:bg-stone-700 cursor-pointer">魔法カード (9)</button>
           </div>
           <span id="builder-active-slot-hint" class="text-xs text-amber-300 font-semibold">選択中: 👑 リーダー枠</span>
@@ -578,7 +578,7 @@
     // 1. MASTER CARD DATABASE (11 CHARACTERS & 9 MAGIC CARDS)
     // =========================================================================
     const CARDS = {
-      // --- CHARACTERS (17) ---
+      // --- CHARACTERS (18) ---
       shark: {
         id: 'shark', type: 'char', name: 'Shark', icon: '🦈', cost: 7, hp: 26, atk: 6, def: 1,
         passiveName: '鮫肌',
@@ -983,6 +983,31 @@
             { dc: 1, dr: 0, kind: 'enemy' }, { dc: 2, dr: 0, kind: 'enemy' }, { dc: 3, dr: 0, kind: 'enemy' }
           ],
           desc: '★2: 前方の一直線上（盤面の端まで）の敵全員に、攻撃力＋（自分の現在のクイックの数×3）のダメージを与える。'
+        }
+      },
+
+      darkresearcher: {
+        id: 'darkresearcher', type: 'char', name: '闇研究者', icon: '☣️', cost: 4, hp: 18, atk: 2, def: 1,
+        passiveName: '',
+        passiveDesc: '',
+        basicAtk: {
+          name: '毒霧の散布', cost: 0,
+          relCoords: [
+            { dc: 1, dr: -1, kind: 'enemy' }, { dc: 1, dr: 0, kind: 'enemy' }, { dc: 1, dr: 1, kind: 'enemy' },
+            { dc: 2, dr: 0, kind: 'enemy' }
+          ],
+          desc: '前方の山の形（手前の縦3マスと、その奥の中央1マス）の敵全員に、毒1を付与する。毒は、持ち主のターン開始時に毒の値だけ防御無視ダメージを与え、値が1ずつ減る。'
+        },
+        skill: {
+          name: '禁断の強化', cost: 1,
+          targetMode: 'singleAlly',
+          targetLabel: '攻撃力を上げる味方（自分を含む）を盤面から選択してください',
+          desc: 'エネルギー1: 味方1体（自分を含む）を指定し、1ダメージを与える代わりに、その味方の攻撃力を1ターンの間+2する。HPが1以下の味方には使えない。'
+        },
+        ult: {
+          name: '毒霧大散布', starCost: 2,
+          allEnemies: true,
+          desc: '★2: 【全体】敵陣地6マスすべてを強制選択し、敵全体に毒4を付与する。'
         }
       },
 
@@ -1754,8 +1779,16 @@
           return;
         }
         const validTiles = G.units
-          .filter(u => u.owner === G.activePlayer)
+          .filter(u => u.owner === G.activePlayer && !allyTargetProblem(unit, actionKey, u))
           .map(u => ({ r: u.row, c: u.col }));
+        if (validTiles.length === 0) {
+          const anyAlly = G.units.find(u => u.owner === G.activePlayer);
+          showToast((anyAlly && allyTargetProblem(unit, actionKey, anyAlly)) || '対象にできる味方がいません', 'error');
+          G.armedAction = null;
+          clearActionRangePreview();
+          renderBattle();
+          return;
+        }
         G.armedAction = null;
         G.hoveredRangeTiles = [];
         G.targeting = {
@@ -1763,7 +1796,7 @@
           sourceUid: unitUid,
           actionKey,
           validTiles,
-          label: `【${actionObj.name}】回復する味方（自分を含む）を盤面から選択してください`
+          label: `【${actionObj.name}】${actionObj.targetLabel || '回復する味方（自分を含む）を盤面から選択してください'}`
         };
         renderBattle();
         return;
@@ -1852,6 +1885,7 @@
         bleed: 0,
         permBleed: 0,
         burn: 0,
+        poison: 0,
         invincibleReflect: false,
         deathCostGain: 0,
         killAtkCap: card.id === 'berserker' ? 2 : 0,
@@ -1950,6 +1984,14 @@
           u.burn = Math.floor((u.burn * 2) / 3);
           addLog(`🔥 火傷により ${CARDS[u.cardId].name} に防御無視 ${burnDmg} ダメージ！(残り火傷:${u.burn})`);
           dealDamage(null, u, burnDmg, true, false);
+        }
+
+        // 毒：持ち主のターン開始時に、毒の値だけ防御無視ダメージを受け、値が1ずつ減る（火傷の上位版）
+        if (u.poison > 0 && u.hp > 0 && G.phase !== 'GAME_OVER') {
+          const poisonDmg = u.poison;
+          u.poison -= 1;
+          addLog(`☠️ 毒により ${CARDS[u.cardId].name} に防御無視 ${poisonDmg} ダメージ！(残り毒:${u.poison})`);
+          dealDamage(null, u, poisonDmg, true, false);
         }
       });
 
@@ -2055,6 +2097,21 @@
         layer.appendChild(e);
         setTimeout(() => { if (e.parentNode) e.parentNode.removeChild(e); }, 1400 + (n - 1) * 200);
       });
+    }
+
+    // 毒を付与する（重なると加算される）
+    function addPoison(unit, n) {
+      if (!unit || unit.hp <= 0) return;
+      unit.poison = (unit.poison || 0) + n;
+      addLog(`☠️ ${CARDS[unit.cardId].name} に毒${n}を付与！(計${unit.poison})`);
+    }
+
+    // 味方1体を指定する技の、対象にできない理由（選べるなら null）
+    function allyTargetProblem(unit, actionKey, target) {
+      if (unit && unit.cardId === 'darkresearcher' && actionKey === 'skill' && target && target.hp <= 1) {
+        return `${CARDS[target.cardId].name} はHPが1以下なので、【${CARDS.darkresearcher.skill.name}】の対象にできません（1ダメージで倒れてしまうため）`;
+      }
+      return null;
     }
 
     // 罪を付与する（状態異常「罪」：消えない。数が多いほど執行者の技のダメージが増える）
@@ -2319,6 +2376,12 @@
       const card = CARDS[unit.cardId];
       const p = G.players[G.activePlayer];
 
+      if (targetUnit && allyTargetProblem(unit, actionKey, targetUnit)) {
+        showToast(allyTargetProblem(unit, actionKey, targetUnit), 'error');
+        clearActionRangePreview();
+        renderBattle();
+        return;
+      }
       const stunnedNow = stunReason(unit);
       if (stunnedNow) {
         showToast(stunnedNow, 'error');
@@ -2694,6 +2757,26 @@
                 addLog(`⚖️ 罪${sins} → ダメージ+${sins * 2}`);
                 dealDamage(unit, e, atk + sins * 2);
               }
+            });
+          }
+          break;
+
+        case 'darkresearcher':
+          if (actionKey === 'basicAtk') {
+            addLog(`☣️ 闇研究者の【毒霧の散布】！山の形の範囲 ${enemiesInRange.length}体に毒1を付与！`);
+            enemiesInRange.forEach(e => {
+              if (e.hp > 0) addPoison(e, 1);
+            });
+          } else if (actionKey === 'skill') {
+            if (targetUnit && targetUnit.hp > 1) {
+              addLog(`☣️ 闇研究者の【禁断の強化】！${CARDS[targetUnit.cardId].name} に1ダメージを与える代わりに、攻撃力を1ターンの間+2！`);
+              dealDamage(unit, targetUnit, 1, true, false);          // ちょうど1ダメージ（防御無視・被弾時の効果は発動しない）
+              if (targetUnit.hp > 0) targetUnit.tempAtkBonus += 2;
+            }
+          } else if (actionKey === 'ult') {
+            addLog(`☣️ 闇研究者の必殺技【毒霧大散布】！敵陣6マス全体（${enemiesInRange.length}体）に毒4を付与！`);
+            enemiesInRange.forEach(e => {
+              if (e.hp > 0) addPoison(e, 4);
             });
           }
           break;
@@ -3083,6 +3166,7 @@
           if (aObj.targetMode === 'singleAlly') {
             const t = cmd.target ? getUnitByUid(cmd.target) : null;
             if (!t || t.owner !== cmd.p) return 'bad_target';
+            if (allyTargetProblem(unit, cmd.key, t)) return 'bad_target';
           }
           return null;   // 行動回数・コスト・★は executeUnitAction 側で確認
         }
@@ -3476,6 +3560,7 @@
             if (unit.bind > 0) badges.push(`<span class="px-1 rounded bg-fuchsia-500/30 text-fuchsia-200">⛓️束縛${unit.bind}</span>`);
             if (unit.bleed > 0) badges.push(`<span class="px-1 rounded bg-red-500/40 text-red-200">🩸出${unit.bleed}</span>`);
             if (unit.permBleed > 0) badges.push(`<span class="px-1 rounded bg-rose-700/60 text-rose-100">🩸永久出血${unit.permBleed}</span>`);
+            if (unit.poison > 0) badges.push(`<span class="px-1 rounded bg-lime-700/50 text-lime-100">☠️毒${unit.poison}</span>`);
             if (unit.burn > 0) badges.push(`<span class="px-1 rounded bg-orange-500/40 text-orange-200">🔥火${unit.burn}</span>`);
             if (unit.invincibleReflect) badges.push(`<span class="px-1 rounded bg-amber-400/40 text-amber-100">🛡️反射</span>`);
             if (unit.deathCostGain > 0) badges.push(`<span class="px-1 rounded bg-amber-500/30 text-amber-200">🕯️遺志</span>`);
@@ -3555,6 +3640,8 @@
           const targetUnit = getUnitAt(r, c);
           const sourceUid = G.targeting.sourceUid;
           const actionKey = G.targeting.actionKey;
+          const problem = allyTargetProblem(getUnitByUid(sourceUid), actionKey, targetUnit);
+          if (problem) { showToast(problem, 'error'); return; }
           G.targeting = null;
           submitCommand({ t: 'action', p: pl, uid: sourceUid, key: actionKey, target: targetUnit ? targetUnit.uid : null });
         }
@@ -3944,7 +4031,7 @@
     appId: "1:917792998454:web:d1a93a25dcf63d04224497"
   };
 
-  const ONLINE_VERSION = 'g12';                     // ルール・カードを変えたら上げる（古い画面との混在を防ぐ）
+  const ONLINE_VERSION = 'g13';                     // ルール・カードを変えたら上げる（古い画面との混在を防ぐ）
   const ROOM_TTL_MS = 6 * 60 * 60 * 1000;          // 部屋の有効期間
   const SESSION_KEY = 'grimoire_online_session_v1';
   const CLIENT_KEY = 'grimoire_client_id_v1';
